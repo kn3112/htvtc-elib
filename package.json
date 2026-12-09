@@ -1,0 +1,26 @@
+{
+  "name": "htvtc-elib",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typegen": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:dry": "wrangler deploy --dry-run --outdir dist",
+    "sync:drive": "node scripts/sync-drive.mjs",
+    "cover:gen": "node scripts/generate-cover.mjs",
+    "students:import": "node scripts/import-students.mjs",
+    "report:usage": "node scripts/export-report.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.7.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250310.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0",
+    "wrangler": "^4.10.0"
+  }
+}

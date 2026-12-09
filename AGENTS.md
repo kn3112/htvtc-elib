@@ -17,13 +17,20 @@ Tài liệu này giúp mọi AI Agent nắm nhanh cấu trúc, quy ước và c�
 - **Cloudflare Worker:** `htvtc-elib` (`https://htvtc-elib.tiepht.workers.dev`)
 - **Custom Domain:** `https://elib.htvtc.edu.vn`
 - **Cloudflare Zone:** `htvtc.edu.vn` (Account: `Tiepht@gmail.com's Account`)
+- **Cloudflare D1:** `htvtc-elib-db`
 - **Google Drive Folder:** `HTVTC ELIB` (`1DmKyFjv3ThXey7BFmyIk2HOPqZ6WotDC`)
 
-## 3. Tác vụ vận hành thường gặp (sẽ khả dụng sau khi hoàn tất triển khai)
+## 3. Tác vụ vận hành thường gặp
 
-- Đồng bộ giáo trình từ thư mục Drive `HTVTC ELIB`: `npm run sync:drive`
-- Tạo / tái sinh ảnh bìa (cover) cho giáo trình: `npm run cover:gen -- --all` (hoặc `--id <docId> --file <imagePath>`)
-- Nhập danh sách sinh viên từ CSV (giữ nguyên PIN cũ): `npm run students:import -- --file <students.csv>`
-- Xuất báo cáo lượt truy cập phục vụ kiểm định: `npm run report:usage -- --format md`
+Đảm bảo `.env` cục bộ có `ELIB_BASE_URL` và `ADMIN_API_TOKEN` (không commit vào Git):
 
-Chi tiết tài liệu thiết kế xem tại [`docs/superpowers/specs/2026-12-09-htvtc-elib-design.md`](docs/superpowers/specs/2026-12-09-htvtc-elib-design.md) và kế hoạch triển khai tại [`docs/superpowers/plans/2026-12-09-htvtc-elib.md`](docs/superpowers/plans/2026-12-09-htvtc-elib.md).
+- Đồng bộ giáo trình từ thư mục Drive `HTVTC ELIB`:
+  `npm run sync:drive` (thêm `--dry-run` để xem trước, `--unpublish-missing` để ẩn file đã xóa)
+- Tạo / tái sinh ảnh bìa (cover) cho giáo trình:
+  `npm run cover:gen -- --all` (hoặc `--id <docId>` hoặc `--id <docId> --file <imagePath>`)
+- Nhập danh sách sinh viên từ CSV (băm PBKDF2 cục bộ, giữ nguyên PIN cũ):
+  `npm run students:import -- --file <students.csv>` (thêm `--overwrite-pin` nếu cần ghi đè PIN)
+- Xuất báo cáo lượt truy cập phục vụ kiểm định:
+  `npm run report:usage -- --format md` (hoặc `--format csv --out report.csv`)
+
+Chi tiết kiến trúc xem tại [`docs/architecture.md`](docs/architecture.md), hướng dẫn vận hành tại [`docs/operations.md`](docs/operations.md).

@@ -1,0 +1,78 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1018 >>
+stream
+BT
+/F2 15 Tf
+56 760 Td
+(TRUONG CAO DANG CONG NGHE HA TINH \(HTVTC\)) Tj
+0 -22 Td
+/F1 11 Tf
+(THU VIEN DIEN TU - ELIB.HTVTC.EDU.VN) Tj
+0 -24 Td
+(------------------------------------------------------------) Tj
+0 -20 Td
+/F2 13 Tf
+(TAI LIEU MAU KIEM THU HE THONG \(DEMO PDF\)) Tj
+/F1 11 Tf
+0 -20 Td
+() Tj
+0 -20 Td
+(Day la ban xem thu dung cho cac giao trinh mau \(is_demo = 1\)) Tj
+0 -20 Td
+(phuc vu kiem thu luong dang nhap sinh vien va trinh doc PDF.) Tj
+0 -20 Td
+() Tj
+0 -20 Td
+(Khi nha truong dua file PDF giao trinh that vao thu muc) Tj
+0 -20 Td
+(Google Drive 'HTVTC ELIB' va dong bo \(npm run sync:drive\),) Tj
+0 -20 Td
+(trinh doc se nhung truc tiep giao trinh that tu Google Drive.) Tj
+0 -20 Td
+() Tj
+0 -20 Td
+(Thong tin tai khoan kiem thu \(kiem dinh\):) Tj
+0 -20 Td
+(  - Ma sinh vien: HTVTC2026) Tj
+0 -20 Td
+(  - Ma PIN mac dinh: 123456) Tj
+0 -20 Td
+() Tj
+0 -20 Td
+(Dia chi truy cap chinh thuc: https://elib.htvtc.edu.vn) Tj
+0 -20 Td
+(Cam on Quy thay co va cac ban sinh vien da su dung HTVTC ELIB.) Tj
+0 -20 Td
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1466
+%%EOF
