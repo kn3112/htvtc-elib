@@ -281,4 +281,34 @@ describe("Public catalog, security & student reader flow", () => {
     expect(body).toContain("<svg");
     expect(body).toContain("TRƯỜNG CAO ĐẲNG CÔNG NGHỆ HÀ TĨNH");
   });
+
+  it("renders SSR HTML pages for / and /doc/:slug with HTVTC branding and zero drive_file_id leak", async () => {
+    const { env, db } = createTestEnv();
+    const app = createApp();
+
+    const secretDriveId = "1SecretDriveIdNeverInSsrHtml999";
+    db.sqlite
+      .prepare(
+        `INSERT INTO documents (
+          slug, code, title, program_id, subject_name, level, doc_type, authors, publish_year,
+          description, search_text, drive_file_id, is_demo, cover_version, view_count, is_published, created_at, updated_at
+        ) VALUES ('tai-lieu-ssr-check', 'MĐ77', 'Giáo trình Kiểm thử SSR', 1, 'Điện', 'cao_dang', 'giao_trinh', 'HTVTC', 2026, 'Mô tả kiểm thử', 'giao trinh kiem thu ssr', ?, 0, 1, 5, 1, '2026-02-01T00:00:00Z', '2026-02-01T00:00:00Z')`
+      )
+      .run(secretDriveId);
+
+    const homeRes = await app.request("/", {}, env);
+    expect(homeRes.status).toBe(200);
+    expect(homeRes.headers.get("content-type")).toContain("text/html");
+    const homeHtml = await homeRes.text();
+    expect(homeHtml).toContain("Trường Cao đẳng Công nghệ Hà Tĩnh");
+    expect(homeHtml).toContain("/logo-htvtc.png");
+    expect(homeHtml).not.toContain(secretDriveId);
+
+    const docRes = await app.request("/doc/tai-lieu-ssr-check", {}, env);
+    expect(docRes.status).toBe(200);
+    const docHtml = await docRes.text();
+    expect(docHtml).toContain("Giáo trình Kiểm thử SSR");
+    expect(docHtml).not.toContain("drive_file_id");
+    expect(docHtml).not.toContain(secretDriveId);
+  });
 });

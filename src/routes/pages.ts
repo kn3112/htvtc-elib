@@ -1,0 +1,637 @@
+import { Hono } from "hono";
+import { escapeHtml } from "../lib/text";
+import {
+  DOC_TYPE_LABELS,
+  LEVEL_LABELS,
+  type DocTypeCode,
+  type DocumentPublic,
+  type IconKey,
+  type LevelCode,
+  type ProgramRow,
+} from "../lib/types";
+import type { AppContextEnv } from "../middleware/auth";
+import { mapPublicDoc } from "./public";
+
+function renderLayout(opts: {
+  title: string;
+  description: string;
+  pageType: "catalog" | "detail";
+  docSlug?: string;
+  bodyHtml: string;
+}): string {
+  const safeTitle = escapeHtml(opts.title);
+  const safeDesc = escapeHtml(opts.description);
+  const docAttr = opts.docSlug ? ` data-doc-slug="${escapeHtml(opts.docSlug)}"` : "";
+
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${safeTitle}</title>
+  <meta name="description" content="${safeDesc}">
+  <meta name="theme-color" content="#272996">
+  <link rel="icon" href="/logo-htvtc.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css?v=1">
+</head>
+<body data-page="${opts.pageType}"${docAttr}>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Trang chủ Thư viện điện tử Trường Cao đẳng Công nghệ Hà Tĩnh">
+        <img
+          src="/logo-htvtc.png"
+          alt="Logo Trường Cao đẳng Công nghệ Hà Tĩnh"
+          class="brand-logo"
+          width="46"
+          height="46"
+          fetchpriority="high"
+        >
+        <div class="brand-text">
+          <span class="brand-school">Trường Cao đẳng Công nghệ Hà Tĩnh</span>
+          <span class="brand-sub">Thư viện điện tử • HTVTC ELIB</span>
+        </div>
+      </a>
+
+      <nav class="header-actions" aria-label="Tài khoản sinh viên">
+        <a class="nav-link" href="/">Danh mục</a>
+        <div id="auth-nav-slot">
+          <button type="button" class="btn btn-primary btn-sm" data-open-login>
+            Đăng nhập SV
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    ${opts.bodyHtml}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/logo-htvtc.png" alt="Logo HTVTC" width="40" height="40" loading="lazy">
+        <div>
+          <strong>Trường Cao đẳng Công nghệ Hà Tĩnh</strong>
+          <p>Thư viện điện tử phục vụ đào tạo &amp; kiểm định chất lượng GDNN</p>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>Cổng chính thức: <a href="https://elib.htvtc.edu.vn">elib.htvtc.edu.vn</a></span>
+        <span>Website trường: <a href="https://htvtc.edu.vn" target="_blank" rel="noopener">htvtc.edu.vn</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Login Modal Dialog (Native <dialog closedby="any">) -->
+  <dialog id="login-dialog" class="modal-dialog" closedby="any" aria-labelledby="login-dialog-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="login-dialog-title">Đăng nhập tài khoản sinh viên</h2>
+          <p class="modal-subtitle">Sử dụng Mã sinh viên và mã PIN (4–6 chữ số) để mở đọc toàn văn PDF.</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="login-dialog" aria-label="Đóng hộp thoại">✕</button>
+      </div>
+      <form id="modal-login-form" class="auth-form" novalidate>
+        <div class="field">
+          <label for="modal-student-code">Mã sinh viên</label>
+          <span id="modal-code-hint" class="field-hint">Ví dụ: HTVTC2026 (không phân biệt chữ hoa/thường)</span>
+          <input
+            id="modal-student-code"
+            name="student_code"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Nhập mã sinh viên..."
+            aria-describedby="modal-code-hint"
+            data-error="modal-code-error"
+          >
+          <div id="modal-code-error" class="field-error">
+            <span role="img" aria-label="Lỗi">⚠</span> Vui lòng nhập Mã sinh viên.
+          </div>
+        </div>
+        <div class="field">
+          <label for="modal-pin">Mã PIN</label>
+          <span id="modal-pin-hint" class="field-hint">Gồm 4 đến 6 chữ số (mặc định là ngày sinh DDMMYY)</span>
+          <input
+            id="modal-pin"
+            name="pin"
+            type="password"
+            inputmode="numeric"
+            required
+            pattern="[0-9]{4,6}"
+            minlength="4"
+            maxlength="6"
+            autocomplete="current-password"
+            placeholder="••••••"
+            aria-describedby="modal-pin-hint"
+            data-error="modal-pin-error"
+          >
+          <div id="modal-pin-error" class="field-error">
+            <span role="img" aria-label="Lỗi">⚠</span> Mã PIN phải gồm 4 đến 6 chữ số.
+          </div>
+        </div>
+        <div class="form-alert" data-form-alert role="alert" hidden></div>
+        <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Student Profile & Change PIN Modal Dialog -->
+  <dialog id="profile-dialog" class="modal-dialog" closedby="any" aria-labelledby="profile-dialog-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="profile-dialog-title">Hồ sơ sinh viên</h2>
+          <p class="modal-subtitle">Thông tin tài khoản thư viện điện tử HTVTC</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="profile-dialog" aria-label="Đóng hộp thoại">✕</button>
+      </div>
+      <dl class="profile-grid" id="profile-info"></dl>
+      <hr class="modal-divider">
+      <h3 class="modal-section-title">Đổi mã PIN</h3>
+      <form id="change-pin-form" class="auth-form" novalidate>
+        <div class="field">
+          <label for="current-pin">Mã PIN hiện tại</label>
+          <input
+            id="current-pin"
+            name="current_pin"
+            type="password"
+            inputmode="numeric"
+            required
+            pattern="[0-9]{4,6}"
+            minlength="4"
+            maxlength="6"
+            autocomplete="current-password"
+            placeholder="Nhập PIN hiện tại"
+            data-error="current-pin-error"
+          >
+          <div id="current-pin-error" class="field-error">
+            <span role="img" aria-label="Lỗi">⚠</span> Nhập mã PIN hiện tại (4–6 chữ số).
+          </div>
+        </div>
+        <div class="field">
+          <label for="new-pin">Mã PIN mới</label>
+          <span id="new-pin-hint" class="field-hint">Chọn mã PIN mới gồm 4 đến 6 chữ số</span>
+          <input
+            id="new-pin"
+            name="new_pin"
+            type="password"
+            inputmode="numeric"
+            required
+            pattern="[0-9]{4,6}"
+            minlength="4"
+            maxlength="6"
+            autocomplete="new-password"
+            placeholder="Nhập PIN mới"
+            aria-describedby="new-pin-hint"
+            data-error="new-pin-error"
+          >
+          <div id="new-pin-error" class="field-error">
+            <span role="img" aria-label="Lỗi">⚠</span> Mã PIN mới phải gồm 4 đến 6 chữ số.
+          </div>
+        </div>
+        <div class="form-alert" data-form-alert role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Cập nhật PIN</button>
+          <button type="button" class="btn btn-ghost-danger" id="btn-logout">Đăng xuất</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="/app.js?v=1" defer></script>
+</body>
+</html>`;
+}
+
+function renderBookCard(doc: DocumentPublic, eager = false): string {
+  const docTypeLabel = DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type;
+  const levelLabel = LEVEL_LABELS[doc.level] ?? doc.level;
+  const imgAttrs = eager
+    ? `width="420" height="600"`
+    : `width="420" height="600" loading="lazy"`;
+
+  return `<article class="book-card">
+    <a class="book-card-link" href="/doc/${encodeURIComponent(doc.slug)}">
+      <div class="book-cover-frame">
+        <img src="${escapeHtml(doc.cover_url)}" alt="Bìa ${escapeHtml(doc.title)}" class="book-cover-img" ${imgAttrs}>
+        ${doc.is_demo ? `<span class="badge-demo">Mẫu kiểm thử</span>` : ""}
+      </div>
+      <div class="book-card-body">
+        <div class="book-badges">
+          <span class="badge-program" style="--prog-color:${escapeHtml(doc.program_color)}">${escapeHtml(doc.program_name)}</span>
+          <span class="badge-type">${escapeHtml(docTypeLabel)}</span>
+        </div>
+        <h3 class="book-title">${escapeHtml(doc.title)}</h3>
+        <div class="book-meta-row">
+          <span>${escapeHtml(doc.code ? `${doc.code} • ` : "")}${escapeHtml(levelLabel)}</span>
+          <span class="book-views" title="Lượt đọc">${doc.view_count} lượt đọc</span>
+        </div>
+      </div>
+    </a>
+  </article>`;
+}
+
+export const pageRoutes = new Hono<AppContextEnv>();
+
+// GET / — SSR Catalog Home
+pageRoutes.get("/", async (c) => {
+  const [programsRes, docsRes, statsDoc, statsProg] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT p.id, p.code, p.slug, p.name, p.faculty, p.color_hex, p.icon_key, p.sort_order, p.is_active,
+              COUNT(d.id) AS document_count
+       FROM programs p
+       LEFT JOIN documents d ON d.program_id = p.id AND d.is_published = 1
+       WHERE p.is_active = 1
+       GROUP BY p.id
+       ORDER BY p.sort_order ASC, p.name ASC`
+    ).all<ProgramRow>(),
+    c.env.DB.prepare(
+      `SELECT d.id, d.slug, d.code, d.title, d.program_id,
+              p.name AS program_name, p.slug AS program_slug,
+              p.color_hex AS program_color, p.icon_key AS program_icon,
+              d.subject_name, d.level, d.doc_type, d.authors,
+              d.publish_year, d.pages, d.description, d.is_demo,
+              d.cover_version, d.view_count, d.updated_at
+       FROM documents d
+       JOIN programs p ON p.id = d.program_id
+       WHERE d.is_published = 1 AND p.is_active = 1
+       ORDER BY d.updated_at DESC, d.id DESC
+       LIMIT 12`
+    ).all<{
+      id: number;
+      slug: string;
+      code: string | null;
+      title: string;
+      program_id: number;
+      program_name: string;
+      program_slug: string;
+      program_color: string;
+      program_icon: IconKey;
+      subject_name: string | null;
+      level: LevelCode;
+      doc_type: DocTypeCode;
+      authors: string | null;
+      publish_year: number | null;
+      pages: number | null;
+      description: string | null;
+      is_demo: number;
+      cover_version: number;
+      view_count: number;
+      updated_at: string;
+    }>(),
+    c.env.DB.prepare(
+      `SELECT COUNT(*) AS total_documents, COALESCE(SUM(view_count), 0) AS total_views
+       FROM documents WHERE is_published = 1`
+    ).first<{ total_documents: number; total_views: number }>(),
+    c.env.DB.prepare(
+      `SELECT COUNT(*) AS total_programs FROM programs WHERE is_active = 1`
+    ).first<{ total_programs: number }>(),
+  ]);
+
+  const programs = programsRes.results;
+  const docs = docsRes.results.map(mapPublicDoc);
+  const totalDocs = Number(statsDoc?.total_documents ?? 0);
+  const totalPrograms = Number(statsProg?.total_programs ?? 0);
+  const totalViews = Number(statsDoc?.total_views ?? 0);
+
+  const programPillsHtml = programs
+    .map(
+      (p) => `<button type="button" class="pill" data-program="${escapeHtml(p.slug)}" aria-pressed="false">
+        <span class="pill-dot" style="background:${escapeHtml(p.color_hex)}"></span>
+        <span>${escapeHtml(p.name)}</span>
+        <span class="pill-count">${Number(p.document_count ?? 0)}</span>
+      </button>`
+    )
+    .join("");
+
+  const cardsHtml =
+    docs.length > 0
+      ? docs.map((d, idx) => renderBookCard(d, idx < 4)).join("")
+      : `<div class="empty-state"><h3>Chưa có giáo trình nào</h3><p>Kho tài liệu đang được cập nhật.</p></div>`;
+
+  const bodyHtml = `
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <span class="hero-kicker">Cổng học liệu số chính thức • HTVTC</span>
+        <h1>Thư viện Giáo trình &amp; Học liệu Điện tử</h1>
+        <p class="hero-lead">Tra cứu giáo trình, bài giảng và chương trình đào tạo theo từng ngành, nghề của Trường Cao đẳng Công nghệ Hà Tĩnh.</p>
+      </div>
+
+      <form id="catalog-search-form" class="search-bar" role="search">
+        <label for="search-input" class="visually-hidden">Tìm kiếm giáo trình</label>
+        <input
+          id="search-input"
+          type="search"
+          name="q"
+          placeholder="Tìm theo tên giáo trình, mã môn (VD: MĐ15), ngành nghề... (hỗ trợ gõ không dấu)"
+          autocomplete="off"
+        >
+        <button type="submit" class="btn btn-accent">Tìm kiếm</button>
+      </form>
+
+      <div class="stats-strip" aria-label="Thống kê thư viện">
+        <div class="stat-item">
+          <strong id="stat-docs">${totalDocs}</strong>
+          <span>Giáo trình &amp; tài liệu</span>
+        </div>
+        <div class="stat-item">
+          <strong id="stat-programs">${totalPrograms}</strong>
+          <span>Ngành / Nghề đào tạo</span>
+        </div>
+        <div class="stat-item">
+          <strong id="stat-views">${totalViews}</strong>
+          <span>Lượt đọc toàn văn</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container catalog-section">
+    <div class="program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
+      <button type="button" class="pill is-active" data-program="" aria-pressed="true">
+        <span>Tất cả ngành/nghề</span>
+        <span class="pill-count">${totalDocs}</span>
+      </button>
+      ${programPillsHtml}
+    </div>
+
+    <div class="filter-toolbar">
+      <div class="filter-group">
+        <label for="filter-level">Trình độ</label>
+        <select id="filter-level">
+          <option value="">Tất cả trình độ</option>
+          <option value="cao_dang">Cao đẳng</option>
+          <option value="trung_cap">Trung cấp</option>
+          <option value="so_cap">Sơ cấp</option>
+          <option value="dung_chung">Dùng chung</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-doctype">Loại tài liệu</label>
+        <select id="filter-doctype">
+          <option value="">Tất cả loại</option>
+          <option value="giao_trinh">Giáo trình</option>
+          <option value="chuong_trinh">Chương trình đào tạo</option>
+          <option value="bai_giang">Bài giảng</option>
+          <option value="tham_khao">Tài liệu tham khảo</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-sort">Sắp xếp</label>
+        <select id="filter-sort">
+          <option value="updated">Mới cập nhật</option>
+          <option value="views">Đọc nhiều nhất</option>
+          <option value="title">Tên A–Z</option>
+        </select>
+      </div>
+      <div class="result-summary" id="result-summary" aria-live="polite">
+        Hiển thị <strong>${docs.length}</strong> / ${totalDocs} tài liệu
+      </div>
+    </div>
+
+    <div class="book-grid" id="book-grid">
+      ${cardsHtml}
+    </div>
+
+    <nav class="pagination" id="pagination" aria-label="Phân trang danh mục" hidden></nav>
+  </section>`;
+
+  return c.html(
+    renderLayout({
+      title: "Thư viện điện tử — Trường Cao đẳng Công nghệ Hà Tĩnh (HTVTC ELIB)",
+      description:
+        "Thư viện điện tử giáo trình, bài giảng và chương trình đào tạo Trường Cao đẳng Công nghệ Hà Tĩnh.",
+      pageType: "catalog",
+      bodyHtml,
+    })
+  );
+});
+
+// GET /doc/:slug — SSR Document Detail & PDF Reader Gate
+pageRoutes.get("/doc/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  // Explicit projection: NEVER select drive_file_id
+  const row = await c.env.DB.prepare(
+    `SELECT d.id, d.slug, d.code, d.title, d.program_id,
+            p.name AS program_name, p.slug AS program_slug,
+            p.color_hex AS program_color, p.icon_key AS program_icon,
+            d.subject_name, d.level, d.doc_type, d.authors,
+            d.publish_year, d.pages, d.description, d.is_demo,
+            d.cover_version, d.view_count, d.updated_at
+     FROM documents d
+     JOIN programs p ON p.id = d.program_id
+     WHERE d.slug = ? AND d.is_published = 1`
+  )
+    .bind(slug)
+    .first<{
+      id: number;
+      slug: string;
+      code: string | null;
+      title: string;
+      program_id: number;
+      program_name: string;
+      program_slug: string;
+      program_color: string;
+      program_icon: IconKey;
+      subject_name: string | null;
+      level: LevelCode;
+      doc_type: DocTypeCode;
+      authors: string | null;
+      publish_year: number | null;
+      pages: number | null;
+      description: string | null;
+      is_demo: number;
+      cover_version: number;
+      view_count: number;
+      updated_at: string;
+    }>();
+
+  if (!row) {
+    return c.html(
+      renderLayout({
+        title: "Không tìm thấy tài liệu — HTVTC ELIB",
+        description: "Tài liệu không tồn tại hoặc chưa được xuất bản.",
+        pageType: "detail",
+        bodyHtml: `<section class="container not-found-box">
+          <h1>Không tìm thấy tài liệu</h1>
+          <p>Giáo trình bạn tìm kiếm không tồn tại hoặc đang ở trạng thái tạm ẩn.</p>
+          <a href="/" class="btn btn-primary">Quay về danh mục thư viện</a>
+        </section>`,
+      }),
+      404
+    );
+  }
+
+  const doc = mapPublicDoc(row);
+  const { results: relatedRows } = await c.env.DB.prepare(
+    `SELECT d.id, d.slug, d.code, d.title, d.program_id,
+            p.name AS program_name, p.slug AS program_slug,
+            p.color_hex AS program_color, p.icon_key AS program_icon,
+            d.subject_name, d.level, d.doc_type, d.authors,
+            d.publish_year, d.pages, d.description, d.is_demo,
+            d.cover_version, d.view_count, d.updated_at
+     FROM documents d
+     JOIN programs p ON p.id = d.program_id
+     WHERE d.program_id = ? AND d.id != ? AND d.is_published = 1
+     ORDER BY d.view_count DESC, d.updated_at DESC
+     LIMIT 4`
+  )
+    .bind(doc.program_id, doc.id)
+    .all<typeof row>();
+
+  const related = relatedRows.map(mapPublicDoc);
+  const levelLabel = LEVEL_LABELS[doc.level] ?? doc.level;
+  const docTypeLabel = DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type;
+
+  const bodyHtml = `
+  <section class="container detail-section">
+    <nav class="breadcrumb" aria-label="Điều hướng">
+      <a href="/">Danh mục thư viện</a>
+      <span aria-hidden="true">/</span>
+      <a href="/?program=${encodeURIComponent(doc.program_slug)}">${escapeHtml(doc.program_name)}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">${escapeHtml(doc.code ?? doc.title)}</span>
+    </nav>
+
+    <div class="detail-hero">
+      <div class="detail-cover-wrap">
+        <img
+          src="${escapeHtml(doc.cover_url)}"
+          alt="Bìa ${escapeHtml(doc.title)}"
+          class="detail-cover-img"
+          width="420"
+          height="600"
+          fetchpriority="high"
+        >
+      </div>
+
+      <div class="detail-info">
+        <div class="book-badges">
+          <span class="badge-program" style="--prog-color:${escapeHtml(doc.program_color)}">${escapeHtml(doc.program_name)}</span>
+          <span class="badge-type">${escapeHtml(docTypeLabel)}</span>
+          <span class="badge-level">${escapeHtml(levelLabel)}</span>
+          ${doc.is_demo ? `<span class="badge-demo-inline">Tài liệu mẫu kiểm thử</span>` : ""}
+        </div>
+
+        <h1>${escapeHtml(doc.title)}</h1>
+
+        ${doc.description ? `<p class="detail-desc">${escapeHtml(doc.description)}</p>` : ""}
+
+        <dl class="meta-grid">
+          <div><dt>Mã môn / Mô-đun</dt><dd>${escapeHtml(doc.code ?? "Đang cập nhật")}</dd></div>
+          <div><dt>Môn học</dt><dd>${escapeHtml(doc.subject_name ?? "Đang cập nhật")}</dd></div>
+          <div><dt>Đơn vị biên soạn</dt><dd>${escapeHtml(doc.authors ?? "Trường CĐ Công nghệ Hà Tĩnh")}</dd></div>
+          <div><dt>Năm ban hành</dt><dd>${escapeHtml(doc.publish_year ? String(doc.publish_year) : "Đang cập nhật")}</dd></div>
+          <div><dt>Số trang</dt><dd>${escapeHtml(doc.pages ? `${doc.pages} trang` : "Đang cập nhật")}</dd></div>
+          <div><dt>Lượt đọc</dt><dd id="detail-view-count">${doc.view_count} lượt</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <section class="reader-panel" id="reader-panel" aria-label="Trình đọc toàn văn PDF">
+      <div class="reader-locked" id="reader-locked">
+        <div class="reader-lock-copy">
+          <span class="lock-icon" aria-hidden="true">🔒</span>
+          <div>
+            <h2>Đăng nhập sinh viên để đọc toàn văn PDF</h2>
+            <p>Khách và đoàn đánh giá ngoài có thể xem toàn bộ danh mục công khai. Để mở nội dung PDF, vui lòng đăng nhập bằng Mã sinh viên và mã PIN (4–6 chữ số).</p>
+          </div>
+        </div>
+        <form id="inline-login-form" class="auth-form inline-auth-form" novalidate>
+          <div class="inline-fields">
+            <div class="field">
+              <label for="inline-student-code">Mã sinh viên</label>
+              <span id="inline-code-hint" class="field-hint">Tài khoản kiểm định: HTVTC2026</span>
+              <input
+                id="inline-student-code"
+                name="student_code"
+                type="text"
+                required
+                autocomplete="username"
+                placeholder="VD: HTVTC2026"
+                aria-describedby="inline-code-hint"
+                data-error="inline-code-error"
+              >
+              <div id="inline-code-error" class="field-error">
+                <span role="img" aria-label="Lỗi">⚠</span> Vui lòng nhập Mã sinh viên.
+              </div>
+            </div>
+            <div class="field">
+              <label for="inline-pin">Mã PIN (4–6 số)</label>
+              <span id="inline-pin-hint" class="field-hint">PIN kiểm định: 123456</span>
+              <input
+                id="inline-pin"
+                name="pin"
+                type="password"
+                inputmode="numeric"
+                required
+                pattern="[0-9]{4,6}"
+                minlength="4"
+                maxlength="6"
+                autocomplete="current-password"
+                placeholder="••••••"
+                aria-describedby="inline-pin-hint"
+                data-error="inline-pin-error"
+              >
+              <div id="inline-pin-error" class="field-error">
+                <span role="img" aria-label="Lỗi">⚠</span> Mã PIN phải gồm 4 đến 6 chữ số.
+              </div>
+            </div>
+            <div class="inline-submit">
+              <button type="submit" class="btn btn-primary">Mở đọc PDF</button>
+            </div>
+          </div>
+          <div class="form-alert" data-form-alert role="alert" hidden></div>
+        </form>
+      </div>
+
+      <div class="reader-active" id="reader-active" hidden>
+        <div class="reader-toolbar">
+          <div class="reader-title-group">
+            <strong>Đang đọc toàn văn</strong>
+            <span id="reader-demo-note" class="badge-demo-inline" hidden>Bản PDF mẫu kiểm thử</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-fullscreen">Toàn màn hình</button>
+        </div>
+        <div class="reader-frame-wrap" id="reader-frame-wrap">
+          <iframe
+            id="pdf-iframe"
+            title="Trình đọc PDF ${escapeHtml(doc.title)}"
+            allow="autoplay; fullscreen"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+
+    ${
+      related.length > 0
+        ? `<section class="related-section">
+            <h2>Tài liệu cùng ngành ${escapeHtml(doc.program_name)}</h2>
+            <div class="book-grid">
+              ${related.map((r) => renderBookCard(r, false)).join("")}
+            </div>
+          </section>`
+        : ""
+    }
+  </section>`;
+
+  return c.html(
+    renderLayout({
+      title: `${doc.title} — HTVTC ELIB`,
+      description: doc.description || `${doc.title} - ${doc.program_name} - Trường Cao đẳng Công nghệ Hà Tĩnh.`,
+      pageType: "detail",
+      docSlug: doc.slug,
+      bodyHtml,
+    })
+  );
+});
