@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "./lib/types";
 import type { AppContextEnv } from "./middleware/auth";
+import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { publicRoutes } from "./routes/public";
 import { readerRoutes } from "./routes/reader";
@@ -27,6 +28,7 @@ export function createApp(): Hono<AppContextEnv> {
   app.route("/", publicRoutes);
   app.route("/", authRoutes);
   app.route("/", readerRoutes);
+  app.route("/", adminRoutes);
 
   app.notFound(async (c) => {
     if (c.req.path.startsWith("/api/")) {
