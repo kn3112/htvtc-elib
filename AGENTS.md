@@ -8,6 +8,7 @@ Tài liệu này giúp mọi AI Agent nắm nhanh cấu trúc, quy ước và c�
 - **Không lưu bí mật vào Git:** `SESSION_SECRET`, `ADMIN_API_TOKEN` chỉ đặt trong Workers Secrets hoặc `.env` cục bộ (đã gitignore).
 - **Bảo mật link Google Drive:** Không bao giờ trả `drive_file_id` trong HTML hoặc JSON công khai khi chưa đăng nhập. Không tự ý bật chia sẻ public cho file trên Google Drive nếu người dùng chưa yêu cầu rõ ràng.
 - **Ghi nhật ký mọi thay đổi:** Mọi PR hoặc cập nhật chức năng/dữ liệu hệ thống phải bổ sung mục tương ứng vào [`CHANGELOG.md`](CHANGELOG.md).
+- **UI/UX & Nhận diện HTVTC:** Luôn gọi skill `modern-web-guidance` trước khi chỉnh sửa giao diện (dự phòng `web-app-development` nếu môi trường không có). Bám sát bảng màu logo chính thức (`public/logo-htvtc.png`): chủ đạo xanh lam đậm `#272996` / `#2D3093` (đậm `#1B1D6E`), phụ xanh trời `#8CD7F9` (`#EEF8FE`), nhấn vàng `#F5C400` và đỏ `#D91E2A`.
 - **Quy trình Git gọn gàng:** Làm trên nhánh riêng (`feat/...`, `fix/...`, `docs/...`), tự kiểm tra (`npm test && npm run typecheck`), tạo PR, tự rà soát trước khi merge. Giữ bộ test tập trung vào các điểm bảo mật và nghiệp vụ cốt lõi, không viết test rườm rà thừa thãi.
 
 ## 2. Tài nguyên liên kết

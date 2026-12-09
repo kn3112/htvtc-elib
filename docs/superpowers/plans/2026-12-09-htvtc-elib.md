@@ -17,6 +17,7 @@
 - **Workers standards:** Current supported `compatibility_date`, `compatibility_flags: ["nodejs_compat"]`, `observability.enabled = true`, `observability.logs.enabled = true`, `observability.traces.enabled = true`, structured JSON logging (`console.log(JSON.stringify(...))`), no hand-written duplicate `Env` (generated via `wrangler types`), no module-level mutable request state.
 - **Security:** `drive_file_id` NEVER appears in any unauthenticated HTML or JSON response; PINs are 4–6 digits (`^\d{4,6}$`) hashed with salted PBKDF2-SHA256; session cookie is `HttpOnly; Secure; SameSite=Lax` HMAC-SHA256 signed (7-day TTL); login locks `student_code` for 15 minutes after 5 consecutive failures; Admin API uses constant-time `timingSafeEqual` Bearer check; cover uploads limited to ≤ 200 KB and allowed image MIME types.
 - **Google Drive folder:** `HTVTC ELIB` (`1DmKyFjv3ThXey7BFmyIk2HOPqZ6WotDC`). Never auto-share Drive files publicly without explicit `--share-public` flag.
+- **Brand Identity & UI/UX:** MUST invoke the **`modern-web-guidance`** skill before designing/building Task 4 UI/UX (fall back to `web-app-development` only if `modern-web-guidance` is unavailable in the session). Base the visual system on HTVTC's official logo (`public/logo-htvtc.png`, sourced from `https://htvtc.edu.vn/uploads/logotruong_1.png`): primary royal indigo **`#272996`** / **`#2D3093`** (dark `#1B1D6E`), sky-blue secondary **`#8CD7F9`** (soft tint `#EEF8FE`), gold accent **`#F5C400`** (refined from logo `#FEF702` for WCAG contrast), and crimson accent **`#D91E2A`** on crisp light surfaces (`#F8FAFC` / `#FFFFFF`, ink `#0F172A`).
 - **Repository & workflow (`kn3112/htvtc-elib`):** Maintain `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/`; record every meaningful change in `CHANGELOG.md`; work via feature branch + focused commits + self-checked PR; keep testing lean and high-signal (no redundant boilerplate tests).
 
 ## Review Focus
@@ -205,26 +206,31 @@ The 5 highest-risk failure modes implied by the spec, each pinned by a test in i
 ### Task 4: Academic Web UI (Catalog, Detail, Inline Login & PDF Reader) + Demo PDF
 
 **Files:**
+- Existing asset: `public/logo-htvtc.png` (official HTVTC school logo from `htvtc.edu.vn`)
 - Create: `src/routes/pages.ts`, `public/app.css`, `public/app.js`, `scripts/generate-demo-pdf.mjs`, `public/demo/sample-giao-trinh.pdf`
 - Modify: `src/index.ts` (mount SSR pages `/` and `/doc/:slug`, serve static assets cleanly)
 - Modify: `tests/api-security-flow.test.ts` (add 2 quick SSR page assertions: `/` renders HTVTC catalog & `/doc/:slug` does not leak `drive_file_id`)
 
 **Interfaces:**
-- Consumes: `/api/programs`, `/api/documents`, `/api/documents/:slug`, `/api/documents/:slug/reader`, `/api/stats`, `/api/auth/*`, `/covers/:slug`
+- Consumes: `/api/programs`, `/api/documents`, `/api/documents/:slug`, `/api/documents/:slug/reader`, `/api/stats`, `/api/auth/*`, `/covers/:slug`, `/logo-htvtc.png`
 - Produces:
-  - `GET /` — SSR HTML page for HTVTC ELIB catalog (header with HTVTC identity, search input, accreditation stats bar, program pills with counts, level/type filters, responsive 2:3 book-cover grid, pagination, student login/profile/change-PIN modal).
+  - `GET /` — SSR HTML page for HTVTC ELIB catalog (header with official HTVTC logo & identity, search input, accreditation stats bar, program pills with counts, level/type filters, responsive 2:3 book-cover grid, pagination, student login/profile/change-PIN modal).
   - `GET /doc/:slug` — SSR HTML detail page (large 2:3 cover, full academic metadata, inline MSV+PIN login gate when logged out, Google Drive `<iframe>` reader with fullscreen toggle when logged in, related documents in same program).
   - `public/demo/sample-giao-trinh.pdf` — compact valid PDF (~5–15 KB) generated deterministically for `is_demo = 1` records.
 
-- [ ] **Step 1: Generate valid sample PDF (`scripts/generate-demo-pdf.mjs` → `public/demo/sample-giao-trinh.pdf`)**
+- [ ] **Step 1: Invoke `modern-web-guidance` skill before designing UI/UX**
+  - Call `lookup_skill("modern-web-guidance")` (or `web-app-development` only if unavailable in the session) and follow its UI/UX principles for layout rhythm, visual hierarchy, typography, micro-interactions, and responsive accessibility.
+
+- [ ] **Step 2: Generate valid sample PDF (`scripts/generate-demo-pdf.mjs` → `public/demo/sample-giao-trinh.pdf`)**
   - Run `node scripts/generate-demo-pdf.mjs` and verify `%PDF-1.4` header & non-empty file < 30 KB.
 
-- [ ] **Step 2: Implement `src/routes/pages.ts`, `public/app.css`, `public/app.js` and mount in `src/index.ts`**
-  - Design clean Vietnamese vocational-college academic aesthetic (deep navy `#0F2D52` + tech blue `#1D5FA7` + crisp white/slate cards, Be Vietnam Pro / system Vietnamese font stack, crisp 2:3 book covers with subtle spine shadow, mobile-first responsive layout).
+- [ ] **Step 3: Implement `src/routes/pages.ts`, `public/app.css`, `public/app.js` and mount in `src/index.ts`**
+  - Apply the official HTVTC logo color system (`--brand-primary: #272996`, `--brand-primary-dark: #1B1D6E`, `--brand-primary-soft: #2D3093`, `--brand-sky: #8CD7F9`, `--brand-sky-tint: #EEF8FE`, `--brand-gold: #F5C400`, `--brand-red: #D91E2A`, crisp light canvas `#F8FAFC` / `#FFFFFF`, ink `#0F172A` / `#475569`) paired with `public/logo-htvtc.png` in the navbar/footer and Vietnamese-first typography (`Be Vietnam Pro` / system sans fallback).
+  - Style the 2:3 book covers with subtle physical book-spine depth, refined hover elevation, clean filter pills, crisp skeleton/empty states, and frictionless mobile-first navigation.
   - Ensure all HTML interpolation in `pages.ts` uses strict HTML escaping and NEVER injects `drive_file_id` into SSR markup.
   - On `/doc/:slug`, when a guest logs in via the inline MSV+PIN form, immediately fetch `/api/documents/:slug/reader` and mount the `<iframe>` without losing scroll/page context.
 
-- [ ] **Step 3: Add lean SSR assertions & verify full suite + local `wrangler` dry-run bundle**
+- [ ] **Step 4: Add lean SSR assertions & verify full suite + local `wrangler` dry-run bundle**
   - Run: `npx vitest run && npx tsc --noEmit && npx wrangler deploy --dry-run --outdir dist`
   - Expected: All tests PASS, TypeScript clean, Wrangler bundle builds cleanly.
   - Update `CHANGELOG.md` and commit on branch `feat/htvtc-elib-mvp`.

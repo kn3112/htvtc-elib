@@ -149,8 +149,14 @@ Hệ thống đặt ưu tiên cao nhất vào sự **tối giản tuyệt đối
   2. **Tải lên ảnh bìa tùy biến / AI-generated:**
      - Agent tạo ảnh bằng công cụ sinh ảnh (hoặc nhận ảnh bìa thật), nén về WebP/PNG ≤ 200 KB (tỷ lệ 2:3) rồi upload lên `PUT /api/admin/documents/:id/cover`.
 
-### 5.3. Luồng giao diện & API (Khách & Sinh viên)
+### 5.3. Nhận diện thương hiệu, UI/UX & Luồng giao diện (Khách & Sinh viên)
 
+- **Nhận diện màu sắc chuẩn theo logo Trường CĐ Công nghệ Hà Tĩnh (`https://htvtc.edu.vn/uploads/logotruong_1.png`, đã lưu tại `public/logo-htvtc.png`):**
+  - **Màu chủ đạo (Primary — bánh răng & dải ruy-băng):** Xanh lam đậm Hoàng gia `#272996` / `#2D3093` (biến thể đậm `#1B1D6E` cho hover/header gradient).
+  - **Màu bổ trợ (Secondary — nền trời bên trong logo):** Xanh da trời sáng `#8CD7F9` (nền phụ nhẹ `#EEF8FE` / `#F5FAFF`).
+  - **Màu nhấn (Accents — chi tiết vàng & sách đỏ trong logo):** Vàng công nghệ `#F5C400` (tinh chỉnh từ `#FEF702` để đạt độ tương phản tốt) và Đỏ học thuật `#D91E2A` (đồng bộ với `#CE000C` trên `htvtc.edu.vn`).
+  - **Nền & chữ:** Nền trang sáng sạch `#F8FAFC` / `#FFFFFF`, chữ chính `#0F172A`, chữ phụ `#475569` đảm bảo chuẩn tương phản WCAG AA.
+- **Tiêu chuẩn thiết kế UI/UX:** Khi xây dựng giao diện, áp dụng skill **`modern-web-guidance`** (nếu môi trường không có sẵn thì dự phòng bằng `web-app-development`) để đảm bảo bố cục hiện đại, thoáng mắt, phân cấp chữ tiếng Việt sắc nét, vi tương tác mượt mà và trải nghiệm mobile-first.
 - **Trang chủ / Danh mục (`/`):**
   - Thanh điều hướng: Tên/logo **Trường CĐ Công nghệ Hà Tĩnh — Thư viện điện tử**, nút **Đăng nhập** (hoặc tên + lớp sinh viên khi đã đăng nhập, kèm menu Hồ sơ / Đổi PIN / Đăng xuất).
   - Khu vực tiêu đề gọn: ô tìm kiếm theo tên giáo trình/mã môn/môn học/tác giả (có dấu và không dấu) + thanh thống kê tổng quan (Tổng số giáo trình, Số ngành/nghề, Lượt đọc).
