@@ -75,7 +75,9 @@ describe("crypto utilities", () => {
     const verified = await verifySession(token, secret);
     expect(verified?.sub).toBe("HTVTC2026");
 
-    const tampered = `${token.slice(0, -2)}xx`;
+    const [bodyPart, sigPart] = token.split(".");
+    const flipped = sigPart!.startsWith("A") ? `B${sigPart!.slice(1)}` : `A${sigPart!.slice(1)}`;
+    const tampered = `${bodyPart}.${flipped}`;
     expect(await verifySession(tampered, secret)).toBeNull();
     expect(await verifySession(token, "wrong-secret")).toBeNull();
 

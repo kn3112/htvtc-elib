@@ -273,3 +273,47 @@ describe("Admin API (CRUD, cover upload, bulk students import, usage reports)", 
     expect(csvText).toContain("Giáo trình Trang bị điện công nghiệp");
   });
 });
+
+describe("Agent CLI parsers (sync-drive & import-students)", () => {
+  it("parses Drive folder paths and level/doc-type prefix tags cleanly", async () => {
+    const { parseDriveEntry } = await import("../scripts/sync-drive.mjs");
+
+    const e1 = parseDriveEntry("Điện công nghiệp", "[TC] Trang bị điện.pdf");
+    expect(e1.programHint).toBe("Điện công nghiệp");
+    expect(e1.level).toBe("trung_cap");
+    expect(e1.docType).toBe("giao_trinh");
+    expect(e1.title).toBe("Trang bị điện");
+
+    const e2 = parseDriveEntry(
+      "Cơ điện tử/Cao đẳng",
+      "[CTDT] MĐ12 - Chương trình đào tạo.pdf"
+    );
+    expect(e2.programHint).toBe("Cơ điện tử");
+    expect(e2.level).toBe("cao_dang");
+    expect(e2.docType).toBe("chuong_trinh");
+    expect(e2.code).toBe("MĐ12");
+    expect(e2.title).toBe("Chương trình đào tạo");
+  });
+
+  it("parses student CSV with UTF-8 BOM, derives DDMMYY default PIN, normalizes code, and flags malformed rows", async () => {
+    const { parseStudentsCsv } = await import("../scripts/import-students.mjs");
+
+    const csv = `\uFEFFstudent_code,full_name,dob,class_name,pin
+  sv202601 ,Nguyễn Văn An,15/08/2006,CĐ Điện K16A,
+SV202602,Trần Thị Bình,2006-03-22,CĐ Ô tô K16B,4321
+BADROW,,invalid-date,CĐ Hàn,`;
+
+    const parsed = parseStudentsCsv(csv);
+    expect(parsed.valid.length).toBe(2);
+    expect(parsed.valid[0]).toEqual({
+      student_code: "SV202601",
+      full_name: "Nguyễn Văn An",
+      dob: "2006-08-15",
+      class_name: "CĐ Điện K16A",
+      pin: "150806",
+    });
+    expect(parsed.valid[1]?.pin).toBe("4321");
+    expect(parsed.errors.length).toBe(1);
+    expect(parsed.errors[0]?.line).toBe(4);
+  });
+});
