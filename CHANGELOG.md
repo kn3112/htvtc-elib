@@ -2,7 +2,7 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-09
 
 ### Added
 - Khởi tạo repository GitHub `kn3112/htvtc-elib`.
@@ -18,3 +18,4 @@ Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được g
 - Xây dựng giao diện web học thuật HTVTC ELIB (`src/routes/pages.ts`, `public/app.css`, `public/app.js`) bám sát bảng màu logo chính thức (`#272996`, `#8CD7F9`, `#F5C400`, `#D91E2A`), áp dụng chuẩn Modern Web Guidance (`<dialog closedby="any">` kèm fallback Safari, kiểm tra hợp lệ sau tương tác `:user-invalid` đồng bộ `aria-invalid`, tối ưu `fetchpriority`/`loading="lazy"` cho ảnh bìa 2:3), đăng nhập nội tuyến mở khung đọc PDF tại chỗ, và tạo file PDF mẫu kiểm thử (`public/demo/sample-giao-trinh.pdf`).
 - Hoàn thiện bộ công cụ CLI cho Agent vận hành (`scripts/lib/api-client.mjs`, `scripts/generate-cover.mjs`, `scripts/sync-drive.mjs`, `scripts/import-students.mjs`, `scripts/export-report.mjs`) kèm unit test cho bộ phân tích đường dẫn Drive và CSV sinh viên.
 - Hoàn thiện đầy đủ tài liệu dự án (`docs/architecture.md`, `docs/operations.md`, `README.md`, `AGENTS.md`).
+- Triển khai thực tế lên Cloudflare Workers Free (`https://htvtc-elib.tiepht.workers.dev`), gắn Custom Domain chính thức `https://elib.htvtc.edu.vn`, khởi tạo & nạp dữ liệu mẫu Cloudflare D1 (`htvtc-elib-db`), tạo toàn bộ ảnh bìa SVG 2:3 trên D1 và nghiệm thu smoke-test đầu-cuối.
