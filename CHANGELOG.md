@@ -2,6 +2,11 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.0.2] - 2026-12-09
+
+### Added
+- Thiết kế ảnh Open Graph chuẩn `1200×630` mang nhận diện Trường CĐ Công nghệ Hà Tĩnh (`public/og-image.jpg`) và gắn đầy đủ thẻ `og:*` + `twitter:card` trên trang chủ & trang chi tiết tài liệu (`src/routes/pages.ts`) để hiển thị thẻ chia sẻ link sắc nét trên Zalo, Facebook, Messenger, Telegram.
+
 ## [1.0.1] - 2026-12-09
 
 ### Changed
