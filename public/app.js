@@ -302,7 +302,6 @@
     const locked = document.getElementById("reader-locked");
     const active = document.getElementById("reader-active");
     const iframe = document.getElementById("pdf-iframe");
-    const demoNote = document.getElementById("reader-demo-note");
 
     try {
       const res = await fetch(`/api/documents/${encodeURIComponent(slug)}/reader`, {
@@ -313,7 +312,6 @@
       if (iframe && data.embed_url) {
         iframe.src = data.embed_url;
       }
-      if (demoNote) demoNote.hidden = !data.is_demo;
       if (locked) locked.hidden = true;
       if (active) active.hidden = false;
     } catch {
@@ -389,7 +387,6 @@
             <a class="book-card-link" href="/doc/${encodeURIComponent(doc.slug)}">
               <div class="book-cover-frame">
                 <img src="${escapeHtml(doc.cover_url)}" alt="Bìa ${escapeHtml(doc.title)}" class="book-cover-img" width="420" height="600" loading="lazy">
-                ${doc.is_demo ? `<span class="badge-demo">Mẫu kiểm thử</span>` : ""}
               </div>
               <div class="book-card-body">
                 <div class="book-badges">

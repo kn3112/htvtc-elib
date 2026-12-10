@@ -78,7 +78,7 @@ function renderLayout(opts: {
         <img src="/logo-htvtc.png" alt="Logo HTVTC" width="40" height="40" loading="lazy">
         <div>
           <strong>Trường Cao đẳng Công nghệ Hà Tĩnh</strong>
-          <p>Thư viện điện tử phục vụ đào tạo &amp; kiểm định chất lượng GDNN</p>
+          <p>Thư viện Giáo trình &amp; Học liệu Điện tử</p>
         </div>
       </div>
       <div class="footer-meta">
@@ -94,14 +94,14 @@ function renderLayout(opts: {
       <div class="modal-header">
         <div>
           <h2 id="login-dialog-title">Đăng nhập tài khoản sinh viên</h2>
-          <p class="modal-subtitle">Sử dụng Mã sinh viên và mã PIN (4–6 chữ số) để mở đọc toàn văn PDF.</p>
+          <p class="modal-subtitle">Để xem nội dung, vui lòng đăng nhập bằng Mã sinh viên và mã PIN đã được cấp.</p>
         </div>
         <button type="button" class="icon-close" data-close-dialog="login-dialog" aria-label="Đóng hộp thoại">✕</button>
       </div>
       <form id="modal-login-form" class="auth-form" novalidate>
         <div class="field">
           <label for="modal-student-code">Mã sinh viên</label>
-          <span id="modal-code-hint" class="field-hint">Ví dụ: HTVTC2026 (không phân biệt chữ hoa/thường)</span>
+          <span id="modal-code-hint" class="field-hint">Không phân biệt chữ hoa/thường</span>
           <input
             id="modal-student-code"
             name="student_code"
@@ -206,7 +206,7 @@ function renderLayout(opts: {
     </div>
   </dialog>
 
-  <script src="/app.js?v=1" defer></script>
+  <script src="/app.js?v=2" defer></script>
 </body>
 </html>`;
 }
@@ -222,7 +222,6 @@ function renderBookCard(doc: DocumentPublic, eager = false): string {
     <a class="book-card-link" href="/doc/${encodeURIComponent(doc.slug)}">
       <div class="book-cover-frame">
         <img src="${escapeHtml(doc.cover_url)}" alt="Bìa ${escapeHtml(doc.title)}" class="book-cover-img" ${imgAttrs}>
-        ${doc.is_demo ? `<span class="badge-demo">Mẫu kiểm thử</span>` : ""}
       </div>
       <div class="book-card-body">
         <div class="book-badges">
@@ -519,7 +518,6 @@ pageRoutes.get("/doc/:slug", async (c) => {
           <span class="badge-program" style="--prog-color:${escapeHtml(doc.program_color)}">${escapeHtml(doc.program_name)}</span>
           <span class="badge-type">${escapeHtml(docTypeLabel)}</span>
           <span class="badge-level">${escapeHtml(levelLabel)}</span>
-          ${doc.is_demo ? `<span class="badge-demo-inline">Tài liệu mẫu kiểm thử</span>` : ""}
         </div>
 
         <h1>${escapeHtml(doc.title)}</h1>
@@ -542,23 +540,21 @@ pageRoutes.get("/doc/:slug", async (c) => {
         <div class="reader-lock-copy">
           <span class="lock-icon" aria-hidden="true">🔒</span>
           <div>
-            <h2>Đăng nhập sinh viên để đọc toàn văn PDF</h2>
-            <p>Khách và đoàn đánh giá ngoài có thể xem toàn bộ danh mục công khai. Để mở nội dung PDF, vui lòng đăng nhập bằng Mã sinh viên và mã PIN (4–6 chữ số).</p>
+            <h2>Đăng nhập để đọc toàn văn tài liệu</h2>
+            <p>Để xem nội dung, vui lòng đăng nhập bằng Mã sinh viên và mã PIN đã được cấp.</p>
           </div>
         </div>
         <form id="inline-login-form" class="auth-form inline-auth-form" novalidate>
           <div class="inline-fields">
             <div class="field">
               <label for="inline-student-code">Mã sinh viên</label>
-              <span id="inline-code-hint" class="field-hint">Tài khoản kiểm định: HTVTC2026</span>
               <input
                 id="inline-student-code"
                 name="student_code"
                 type="text"
                 required
                 autocomplete="username"
-                placeholder="VD: HTVTC2026"
-                aria-describedby="inline-code-hint"
+                placeholder="Nhập mã sinh viên..."
                 data-error="inline-code-error"
               >
               <div id="inline-code-error" class="field-error">
@@ -567,7 +563,6 @@ pageRoutes.get("/doc/:slug", async (c) => {
             </div>
             <div class="field">
               <label for="inline-pin">Mã PIN (4–6 số)</label>
-              <span id="inline-pin-hint" class="field-hint">PIN kiểm định: 123456</span>
               <input
                 id="inline-pin"
                 name="pin"
@@ -579,7 +574,6 @@ pageRoutes.get("/doc/:slug", async (c) => {
                 maxlength="6"
                 autocomplete="current-password"
                 placeholder="••••••"
-                aria-describedby="inline-pin-hint"
                 data-error="inline-pin-error"
               >
               <div id="inline-pin-error" class="field-error">
@@ -598,7 +592,6 @@ pageRoutes.get("/doc/:slug", async (c) => {
         <div class="reader-toolbar">
           <div class="reader-title-group">
             <strong>Đang đọc toàn văn</strong>
-            <span id="reader-demo-note" class="badge-demo-inline" hidden>Bản PDF mẫu kiểm thử</span>
           </div>
           <button type="button" class="btn btn-outline btn-sm" id="btn-fullscreen">Toàn màn hình</button>
         </div>
