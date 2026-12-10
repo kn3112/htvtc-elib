@@ -2,6 +2,11 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.1.3] - 2026-12-10
+
+### Changed
+- Tối ưu thanh đầu trang (`src/routes/pages.ts`, `public/app.css`, `public/app.js`): thay chip tài khoản dài bằng nút **icon người dùng tròn** gọn gàng (kèm chấm trạng thái hoạt động, `aria-label` và tooltip đầy đủ, vùng chạm chuẩn 44×44 trên cảm ứng), ẩn link "Danh mục" thừa trên màn hình hẹp để mở rộng không gian thoáng đẹp cho tên trường **Trường Cao đẳng Công nghệ Hà Tĩnh** và **Thư viện điện tử • HTVTC ELIB**.
+
 ## [1.1.2] - 2026-12-10
 
 ### Changed

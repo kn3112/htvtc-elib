@@ -64,7 +64,7 @@ function renderLayout(opts: {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=2">
+  <link rel="stylesheet" href="/app.css?v=4">
 </head>
 <body data-page="${opts.pageType}"${docAttr}>
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
@@ -86,11 +86,11 @@ function renderLayout(opts: {
         </div>
       </a>
 
-      <nav class="header-actions" aria-label="Tài khoản sinh viên">
-        <a class="nav-link" href="/">Danh mục</a>
+      <nav class="header-actions" aria-label="Điều hướng và tài khoản">
+        <a class="nav-link nav-catalog-link" href="/"${opts.pageType === "catalog" ? ' aria-current="page"' : ""}>Danh mục</a>
         <div id="auth-nav-slot">
           <button type="button" class="btn btn-primary btn-sm" data-open-login>
-            Đăng nhập SV
+            Đăng nhập
           </button>
         </div>
       </nav>
@@ -235,7 +235,7 @@ function renderLayout(opts: {
     </div>
   </dialog>
 
-  <script src="/app.js?v=3" defer></script>
+  <script src="/app.js?v=4" defer></script>
 </body>
 </html>`;
 }
