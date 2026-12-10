@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { adminJson, adminRequest, normalizeText } from "./lib/api-client.mjs";
 import { buildCoverSvg } from "./generate-cover.mjs";
 
-const DEFAULT_FOLDER_ID = "1DmKyFjv3ThXey7BFmyIk2HOPqZ6WotDC";
+const DEFAULT_FOLDER_ID = "1lee191CKHuIp1DonwsFQOUWslufCP1g8";
 
 const TAG_LEVEL = {
   CD: "cao_dang",
@@ -19,17 +19,23 @@ const TAG_LEVEL = {
 };
 
 const TAG_DOCTYPE = {
+  TLDT: "tai_lieu_dao_tao",
   GT: "giao_trinh",
   CTDT: "chuong_trinh",
   BG: "bai_giang",
   TK: "tham_khao",
 };
 
+function stripOrderPrefix(seg) {
+  return String(seg || "").replace(/^\d+\.\s*/, "").trim();
+}
+
 /**
  * Pure parser for Drive relative folder path + PDF filename.
+ * Supports both legacy "<Nghề>/<Trình độ>" and new "<01. Khoa ...>/<Nghề>" trees.
  * Examples:
  *   parseDriveEntry("Điện công nghiệp", "[TC] Trang bị điện.pdf")
- *   parseDriveEntry("Cơ điện tử/Cao đẳng", "[CTDT] MĐ12 - Chương trình đào tạo.pdf")
+ *   parseDriveEntry("02. Khoa Điện/Điện công nghiệp", "DN-M10 - PLC cơ bản.pdf")
  */
 export function parseDriveEntry(relativePath, fileName) {
   const segments = String(relativePath || "")
@@ -37,12 +43,21 @@ export function parseDriveEntry(relativePath, fileName) {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const programHint = segments[0] || "Môn chung & Cơ sở";
-  let level = "cao_dang";
-  let docType = "giao_trinh";
+  const firstClean = stripOrderPrefix(segments[0] || "");
+  const isFacultyTree = /^khoa\s+/i.test(normalizeText(firstClean));
+
+  let programHint = firstClean || "Môn học chung";
+  let extraSegments = segments.slice(1);
+  if (isFacultyTree && segments.length >= 2) {
+    programHint = stripOrderPrefix(segments[1]);
+    extraSegments = segments.slice(2);
+  }
+
+  let level = isFacultyTree ? "dung_chung" : "cao_dang";
+  let docType = isFacultyTree ? "tai_lieu_dao_tao" : "giao_trinh";
 
   // Infer level from subfolder names if present
-  for (const seg of segments.slice(1)) {
+  for (const seg of extraSegments) {
     const norm = normalizeText(seg);
     if (norm.includes("trung cap")) level = "trung_cap";
     else if (norm.includes("so cap")) level = "so_cap";
@@ -62,9 +77,9 @@ export function parseDriveEntry(relativePath, fileName) {
     stem = stem.slice(match[0].length).trim();
   }
 
-  // Extract optional leading subject/module code (e.g. "MĐ12 - Title" or "MH04: Title")
+  // Extract optional leading subject/module code (e.g. "MĐ12 - Title", "DN-M10 - Title", "CS-ATD: Title")
   let code = null;
-  const codeMatch = /^((?:MĐ|MD|MH)[0-9]{1,3})\s*[-:_]\s*(.+)$/i.exec(stem);
+  const codeMatch = /^((?:MĐ|MD|MH)[0-9]{1,3}|[A-Z]{2,3}-[A-Z0-9]{2,4})\s*[-:_]\s*(.+)$/i.exec(stem);
   if (codeMatch) {
     code = codeMatch[1].toUpperCase();
     stem = codeMatch[2].trim();
@@ -164,6 +179,11 @@ async function main() {
   const byDriveId = new Map(
     existingDocs.filter((d) => d.drive_file_id).map((d) => [d.drive_file_id, d])
   );
+  const placeholderByCode = new Map(
+    existingDocs
+      .filter((d) => !d.drive_file_id && d.code)
+      .map((d) => [String(d.code).toUpperCase(), d])
+  );
 
   const drivePdfs = listDrivePdfsRecursive(args.folder);
   console.log(`Tìm thấy ${drivePdfs.length} file PDF trong thư mục Drive ${args.folder}.`);
@@ -178,7 +198,7 @@ async function main() {
 
     let isPublic = isFilePublicReadable(file.id);
     if (!isPublic && args.sharePublic && !args.dryRun) {
-      execFileSync("gdrive", ["share", file.id, "--anyone", "--role", "reader"], {
+      execFileSync("gdrive", ["mutate", "share", file.id, "--type", "anyone", "--role", "reader"], {
         stdio: "inherit",
       });
       isPublic = true;
@@ -192,6 +212,29 @@ async function main() {
       console.warn(
         `[WARN] File "${file.name}" (${file.id}) CHƯA mở quyền "Ai có link đều xem được" -> nhập trạng thái nháp (is_published = 0).`
       );
+    }
+
+    const matchedPlaceholder = parsed.code ? placeholderByCode.get(parsed.code) : null;
+    if (matchedPlaceholder) {
+      if (args.dryRun) {
+        console.log(
+          `[DRY-RUN] Sẽ gắn PDF vào môn có sẵn #${matchedPlaceholder.id} (${parsed.code} - "${matchedPlaceholder.title}") | published=${isPublished}`
+        );
+        continue;
+      }
+      await adminJson(`/api/admin/documents/${matchedPlaceholder.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          drive_file_id: file.id,
+          is_demo: 0,
+          is_published: isPublished,
+        }),
+      });
+      placeholderByCode.delete(parsed.code);
+      console.log(
+        `[ATTACHED] #${matchedPlaceholder.id} (${parsed.code}) "${matchedPlaceholder.title}" <- ${file.name} (published=${isPublished})`
+      );
+      continue;
     }
 
     if (args.dryRun) {

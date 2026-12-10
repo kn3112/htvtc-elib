@@ -9,6 +9,7 @@
   };
 
   const DOC_TYPE_LABELS = {
+    tai_lieu_dao_tao: "Tài liệu đào tạo",
     giao_trinh: "Giáo trình",
     chuong_trinh: "Chương trình đào tạo",
     bai_giang: "Bài giảng",
@@ -338,6 +339,7 @@
 
     const searchForm = document.getElementById("catalog-search-form");
     const searchInput = document.getElementById("search-input");
+    const facultyWrap = document.getElementById("faculty-pills");
     const pillsWrap = document.getElementById("program-pills");
     const levelSelect = document.getElementById("filter-level");
     const docTypeSelect = document.getElementById("filter-doctype");
@@ -345,10 +347,12 @@
     const grid = document.getElementById("book-grid");
     const summary = document.getElementById("result-summary");
     const pagination = document.getElementById("pagination");
+    const catalogSection = document.querySelector(".catalog-section");
 
     const params = new URLSearchParams(window.location.search);
     const state = {
       q: params.get("q") || "",
+      faculty: params.get("faculty") || "",
       program: params.get("program") || "",
       level: params.get("level") || "",
       doc_type: params.get("doc_type") || "",
@@ -362,8 +366,18 @@
     if (sortSelect && state.sort) sortSelect.value = state.sort;
 
     function syncPillUI() {
+      facultyWrap?.querySelectorAll(".faculty-pill").forEach((pill) => {
+        const active = (pill.getAttribute("data-faculty") || "") === state.faculty;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+
       pillsWrap?.querySelectorAll(".pill").forEach((pill) => {
-        const active = (pill.getAttribute("data-program") || "") === state.program;
+        const progSlug = pill.getAttribute("data-program") || "";
+        const progFaculty = pill.getAttribute("data-faculty") || "";
+        const visible = !state.faculty || !progSlug || progFaculty === state.faculty;
+        pill.hidden = !visible;
+        const active = progSlug === state.program;
         pill.classList.toggle("is-active", active);
         pill.setAttribute("aria-pressed", active ? "true" : "false");
       });
@@ -414,16 +428,40 @@
       }
       pagination.hidden = false;
       const btns = [];
-      for (let p = 1; p <= totalPages; p++) {
+      if (page > 1) {
         btns.push(
-          `<button type="button" class="btn btn-sm ${p === page ? "btn-primary" : "btn-outline"}" data-page-num="${p}">${p}</button>`
+          `<button type="button" class="btn btn-sm btn-outline" data-page-num="${page - 1}" aria-label="Trang trước">‹ Trước</button>`
         );
       }
+
+      const pages = new Set([1, totalPages, page - 1, page, page + 1]);
+      const sorted = Array.from(pages)
+        .filter((p) => p >= 1 && p <= totalPages)
+        .sort((a, b) => a - b);
+
+      let prev = 0;
+      for (const p of sorted) {
+        if (prev && p - prev > 1) {
+          btns.push(`<span class="pagination-ellipsis" aria-hidden="true">…</span>`);
+        }
+        btns.push(
+          `<button type="button" class="btn btn-sm ${p === page ? "btn-primary" : "btn-outline"}" data-page-num="${p}" ${p === page ? 'aria-current="page"' : ""}>${p}</button>`
+        );
+        prev = p;
+      }
+
+      if (page < totalPages) {
+        btns.push(
+          `<button type="button" class="btn btn-sm btn-outline" data-page-num="${page + 1}" aria-label="Trang sau">Sau ›</button>`
+        );
+      }
+
       pagination.innerHTML = btns.join("");
       pagination.querySelectorAll("[data-page-num]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.page = Number(btn.getAttribute("data-page-num")) || 1;
           fetchCatalog();
+          catalogSection?.scrollIntoView({ behavior: "smooth", block: "start" });
         });
       });
     }
@@ -431,6 +469,7 @@
     async function fetchCatalog() {
       const qs = new URLSearchParams();
       if (state.q) qs.set("q", state.q);
+      if (state.faculty) qs.set("faculty", state.faculty);
       if (state.program) qs.set("program", state.program);
       if (state.level) qs.set("level", state.level);
       if (state.doc_type) qs.set("doc_type", state.doc_type);
@@ -454,6 +493,23 @@
       e.preventDefault();
       state.q = (searchInput?.value || "").trim();
       state.page = 1;
+      fetchCatalog();
+    });
+
+    facultyWrap?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".faculty-pill");
+      if (!btn) return;
+      state.faculty = btn.getAttribute("data-faculty") || "";
+      if (state.faculty && state.program) {
+        const activeProgBtn = pillsWrap?.querySelector(
+          `.pill[data-program="${CSS.escape(state.program)}"]`
+        );
+        if (activeProgBtn && activeProgBtn.getAttribute("data-faculty") !== state.faculty) {
+          state.program = "";
+        }
+      }
+      state.page = 1;
+      syncPillUI();
       fetchCatalog();
     });
 
@@ -484,9 +540,12 @@
       fetchCatalog();
     });
 
-    if (state.q || state.program || state.level || state.doc_type || state.page > 1) {
+    const initialTotalPages = Number(catalogSection?.getAttribute("data-total-pages") || "1") || 1;
+    if (state.q || state.faculty || state.program || state.level || state.doc_type || state.sort !== "updated" || state.page > 1) {
       syncPillUI();
       fetchCatalog();
+    } else if (initialTotalPages > 1) {
+      renderPagination(1, initialTotalPages);
     }
   }
 

@@ -28,6 +28,7 @@ const LEVEL_LABELS = {
 };
 
 const DOC_TYPE_LABELS = {
+  tai_lieu_dao_tao: "Tài liệu đào tạo",
   giao_trinh: "Giáo trình",
   chuong_trinh: "Chương trình đào tạo",
   bai_giang: "Bài giảng",
@@ -86,6 +87,14 @@ function renderMotif(iconKey) {
       return `<g stroke="#8CD7F9" stroke-width="2" fill="none" opacity="0.38"><rect x="280" y="395" width="90" height="86" rx="10"/><rect x="302" y="417" width="46" height="42" rx="4" fill="#F5C400" opacity="0.35"/></g>`;
     case "mechanical":
       return `<g stroke="#8CD7F9" stroke-width="2" fill="none" opacity="0.36"><polygon points="325,386 372,413 372,467 325,494 278,467 278,413"/><circle cx="325" cy="440" r="24"/></g>`;
+    case "fashion":
+      return `<g stroke="#F9A8D4" stroke-width="2.2" fill="none" opacity="0.44"><circle cx="294" cy="468" r="14"/><circle cx="348" cy="468" r="14"/><path d="M304 456 L354 392 M338 456 L288 392" stroke-linecap="round"/><circle cx="321" cy="432" r="4" fill="#F5C400" stroke="none"/></g>`;
+    case "beauty":
+      return `<g stroke="#F9A8D4" stroke-width="2" fill="none" opacity="0.45"><path d="M325 386 C344 410 344 442 325 466 C306 442 306 410 325 386 Z"/><path d="M325 466 C296 456 276 436 276 414 C300 416 318 434 325 466 Z"/><path d="M325 466 C354 456 374 436 374 414 C350 416 332 434 325 466 Z"/></g>`;
+    case "culinary":
+      return `<g stroke="#FDE68A" stroke-width="2.2" fill="none" opacity="0.44"><path d="M286 436 C272 436 266 418 278 408 C280 392 302 384 316 394 C326 380 350 386 356 402 C372 404 378 426 364 436 Z"/><rect x="288" y="436" width="74" height="32" rx="4"/></g>`;
+    case "machinery":
+      return `<g stroke="#FDE68A" stroke-width="2.2" fill="none" opacity="0.42"><rect x="268" y="458" width="112" height="24" rx="12"/><circle cx="286" cy="470" r="6" fill="#F5C400" stroke="none"/><circle cx="324" cy="470" r="6" fill="#F5C400" stroke="none"/><circle cx="362" cy="470" r="6" fill="#F5C400" stroke="none"/><rect x="282" y="430" width="54" height="28" rx="4"/><path d="M336 440 L362 402 L386 422 L374 444" stroke-linecap="round" stroke-linejoin="round"/></g>`;
     default:
       return `<g stroke="#8CD7F9" stroke-width="2" fill="none" opacity="0.36"><path d="M274 404 C296 394 316 398 325 410 C334 398 354 394 376 404 V478 C354 468 334 472 325 484 C316 472 296 468 274 478 Z"/><line x1="325" y1="410" x2="325" y2="484"/></g>`;
   }
@@ -95,7 +104,7 @@ export function buildCoverSvg(doc) {
   const baseColor = sanitizeHex(doc.program_color);
   const deepColor = darkenHex(baseColor);
   const badge = escapeXml(
-    `${(DOC_TYPE_LABELS[doc.doc_type] || "Giáo trình").toUpperCase()} • ${(LEVEL_LABELS[doc.level] || "Cao đẳng").toUpperCase()}`
+    `${(DOC_TYPE_LABELS[doc.doc_type] || "Tài liệu đào tạo").toUpperCase()} • ${(LEVEL_LABELS[doc.level] || "Dùng chung").toUpperCase()}`
   );
   const progName = String(doc.program_name || "Trường CĐ Công nghệ Hà Tĩnh");
   const programText = escapeXml(

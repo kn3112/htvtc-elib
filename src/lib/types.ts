@@ -1,6 +1,7 @@
 export type LevelCode = "cao_dang" | "trung_cap" | "so_cap" | "dung_chung";
 
 export type DocTypeCode =
+  | "tai_lieu_dao_tao"
   | "giao_trinh"
   | "chuong_trinh"
   | "bai_giang"
@@ -14,6 +15,10 @@ export type IconKey =
   | "welding"
   | "automation"
   | "mechanical"
+  | "fashion"
+  | "beauty"
+  | "culinary"
+  | "machinery"
   | "general";
 
 export interface AppEnv extends Env {
@@ -34,6 +39,14 @@ export interface ProgramRow {
   document_count?: number;
 }
 
+export interface DocumentProgramRef {
+  id: number;
+  slug: string;
+  name: string;
+  faculty: string | null;
+  color_hex: string;
+}
+
 export interface DocumentPublic {
   id: number;
   slug: string;
@@ -44,6 +57,8 @@ export interface DocumentPublic {
   program_slug: string;
   program_color: string;
   program_icon: IconKey;
+  program_faculty?: string | null;
+  programs?: DocumentProgramRef[];
   subject_name: string | null;
   level: LevelCode;
   doc_type: DocTypeCode;
@@ -62,6 +77,7 @@ export interface DocumentAdmin extends DocumentPublic {
   drive_file_id: string | null;
   is_published: number;
   has_custom_cover: boolean;
+  program_ids?: number[];
   created_at: string;
 }
 
@@ -100,6 +116,7 @@ export const LEVEL_LABELS: Record<LevelCode, string> = {
 };
 
 export const DOC_TYPE_LABELS: Record<DocTypeCode, string> = {
+  tai_lieu_dao_tao: "Tài liệu đào tạo",
   giao_trinh: "Giáo trình",
   chuong_trinh: "Chương trình đào tạo",
   bai_giang: "Bài giảng",
@@ -114,6 +131,7 @@ export const ALLOWED_LEVELS = new Set<LevelCode>([
 ]);
 
 export const ALLOWED_DOC_TYPES = new Set<DocTypeCode>([
+  "tai_lieu_dao_tao",
   "giao_trinh",
   "chuong_trinh",
   "bai_giang",
@@ -128,5 +146,9 @@ export const ALLOWED_ICON_KEYS = new Set<IconKey>([
   "welding",
   "automation",
   "mechanical",
+  "fashion",
+  "beauty",
+  "culinary",
+  "machinery",
   "general",
 ]);

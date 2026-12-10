@@ -2,6 +2,15 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.1.0] - 2026-12-10
+
+### Added & Changed
+- **Cây thư mục Google Drive chuẩn hóa** trong `HTVTC ELIB / Tai lieu - Giao trinh/`: tổ chức theo **5 Khoa** (`01. Khoa Khoa học cơ bản`, `02. Khoa Điện`, `03. Khoa Cơ khí chế tạo`, `04. Khoa Công nghệ ô tô`, `05. Khoa Du lịch`) → **10 Nghề** + thư mục dùng chung (`00. Môn học chung`, `01. Môn cơ sở & Kỹ năng dùng chung`, `00. Môn dùng chung Khoa Điện`), mỗi môn học lưu **1 file PDF gốc duy nhất** (Phương án A).
+- **Migration D1 `migrations/0002_ctdt_2024_and_taxonomy.sql`**: bổ sung loại tài liệu **`tai_lieu_dao_tao` ("Tài liệu đào tạo")** và bảng liên kết nhiều-nhiều **`document_programs`** giúp các môn dùng chung hiển thị đầy đủ khi lọc theo Khoa/Nghề mà không trùng lặp bản ghi.
+- **Seed dữ liệu đầy đủ `seeds/0002_ctdt_2024_catalog.sql`**: cập nhật **5 Khoa, 10 Nghề + Môn học chung & Cơ sở** và **167 môn học/mô-đun duy nhất** từ `Khung CTĐT 2024.xlsx` (đã loại bỏ các mã Thực tập `*-TT*`, toàn bộ ở loại **Tài liệu đào tạo**, sẵn sàng gắn PDF sau).
+- **Giao diện Web App & Ảnh bìa SVG**: bổ sung thanh lọc theo **Khoa** đồng bộ với bộ lọc **Ngành / Nghề**, thêm tùy chọn lọc **Tài liệu đào tạo**, sắp xếp theo **Mã môn học**, phân trang gọn cho danh mục lớn, hiển thị danh sách ngành/nghề áp dụng trên trang chi tiết, và thêm 4 họa tiết vector bìa mới (`fashion`, `beauty`, `culinary`, `machinery`).
+- **Nâng cấp `scripts/sync-drive.mjs`**: trỏ mặc định vào thư mục `Tai lieu - Giao trinh`, hỗ trợ cây thư mục `Khoa / Nghề`, nhận diện mã môn chuẩn `MC-01`, `CS-ATD`, `DN-M10`... và tự động gắn `drive_file_id` vào môn học có sẵn khi upload PDF mới.
+
 ## [1.0.1] - 2026-12-09
 
 ### Changed
