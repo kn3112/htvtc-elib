@@ -35,7 +35,7 @@ function renderLayout(opts: {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=1">
+  <link rel="stylesheet" href="/app.css?v=2">
 </head>
 <body data-page="${opts.pageType}"${docAttr}>
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
@@ -206,7 +206,7 @@ function renderLayout(opts: {
     </div>
   </dialog>
 
-  <script src="/app.js?v=2" defer></script>
+  <script src="/app.js?v=3" defer></script>
 </body>
 </html>`;
 }
@@ -242,20 +242,32 @@ export const pageRoutes = new Hono<AppContextEnv>();
 
 // GET / — SSR Catalog Home
 pageRoutes.get("/", async (c) => {
-  const [programsRes, docsRes, statsDoc, statsProg] = await Promise.all([
+  const [programsRes, facultiesRes, docsRes, statsDoc, statsProg] = await Promise.all([
     c.env.DB.prepare(
       `SELECT p.id, p.code, p.slug, p.name, p.faculty, p.color_hex, p.icon_key, p.sort_order, p.is_active,
-              COUNT(d.id) AS document_count
+              COUNT(DISTINCT d.id) AS document_count
        FROM programs p
-       LEFT JOIN documents d ON d.program_id = p.id AND d.is_published = 1
+       LEFT JOIN document_programs dp ON dp.program_id = p.id
+       LEFT JOIN documents d ON d.id = dp.document_id AND d.is_published = 1
        WHERE p.is_active = 1
        GROUP BY p.id
        ORDER BY p.sort_order ASC, p.name ASC`
     ).all<ProgramRow>(),
     c.env.DB.prepare(
+      `SELECT p.faculty AS faculty, MIN(p.sort_order) AS sort_order,
+              COUNT(DISTINCT d.id) AS document_count
+       FROM programs p
+       LEFT JOIN document_programs dp ON dp.program_id = p.id
+       LEFT JOIN documents d ON d.id = dp.document_id AND d.is_published = 1
+       WHERE p.is_active = 1 AND p.faculty IS NOT NULL AND p.faculty != ''
+       GROUP BY p.faculty
+       ORDER BY sort_order ASC, p.faculty ASC`
+    ).all<{ faculty: string; sort_order: number; document_count: number }>(),
+    c.env.DB.prepare(
       `SELECT d.id, d.slug, d.code, d.title, d.program_id,
               p.name AS program_name, p.slug AS program_slug,
               p.color_hex AS program_color, p.icon_key AS program_icon,
+              p.faculty AS program_faculty,
               d.subject_name, d.level, d.doc_type, d.authors,
               d.publish_year, d.pages, d.description, d.is_demo,
               d.cover_version, d.view_count, d.updated_at
@@ -274,6 +286,7 @@ pageRoutes.get("/", async (c) => {
       program_slug: string;
       program_color: string;
       program_icon: IconKey;
+      program_faculty: string | null;
       subject_name: string | null;
       level: LevelCode;
       doc_type: DocTypeCode;
@@ -291,19 +304,30 @@ pageRoutes.get("/", async (c) => {
        FROM documents WHERE is_published = 1`
     ).first<{ total_documents: number; total_views: number }>(),
     c.env.DB.prepare(
-      `SELECT COUNT(*) AS total_programs FROM programs WHERE is_active = 1`
+      `SELECT COUNT(*) AS total_programs FROM programs WHERE is_active = 1 AND code != 'COMMON'`
     ).first<{ total_programs: number }>(),
   ]);
 
   const programs = programsRes.results;
+  const faculties = facultiesRes.results;
   const docs = docsRes.results.map(mapPublicDoc);
   const totalDocs = Number(statsDoc?.total_documents ?? 0);
   const totalPrograms = Number(statsProg?.total_programs ?? 0);
   const totalViews = Number(statsDoc?.total_views ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalDocs / 12));
+
+  const facultyPillsHtml = faculties
+    .map(
+      (f) => `<button type="button" class="faculty-pill" data-faculty="${escapeHtml(f.faculty)}" aria-pressed="false">
+        <span>${escapeHtml(f.faculty)}</span>
+        <span class="pill-count">${Number(f.document_count ?? 0)}</span>
+      </button>`
+    )
+    .join("");
 
   const programPillsHtml = programs
     .map(
-      (p) => `<button type="button" class="pill" data-program="${escapeHtml(p.slug)}" aria-pressed="false">
+      (p) => `<button type="button" class="pill" data-program="${escapeHtml(p.slug)}" data-faculty="${escapeHtml(p.faculty ?? "")}" aria-pressed="false">
         <span class="pill-dot" style="background:${escapeHtml(p.color_hex)}"></span>
         <span>${escapeHtml(p.name)}</span>
         <span class="pill-count">${Number(p.document_count ?? 0)}</span>
@@ -314,24 +338,24 @@ pageRoutes.get("/", async (c) => {
   const cardsHtml =
     docs.length > 0
       ? docs.map((d, idx) => renderBookCard(d, idx < 4)).join("")
-      : `<div class="empty-state"><h3>Chưa có giáo trình nào</h3><p>Kho tài liệu đang được cập nhật.</p></div>`;
+      : `<div class="empty-state"><h3>Chưa có tài liệu nào</h3><p>Kho tài liệu đang được cập nhật.</p></div>`;
 
   const bodyHtml = `
   <section class="hero">
     <div class="container hero-inner">
       <div class="hero-copy">
         <span class="hero-kicker">Cổng học liệu số chính thức • HTVTC</span>
-        <h1>Thư viện Giáo trình &amp; Học liệu Điện tử</h1>
-        <p class="hero-lead">Tra cứu giáo trình, bài giảng và chương trình đào tạo theo từng ngành, nghề của Trường Cao đẳng Công nghệ Hà Tĩnh.</p>
+        <h1>Thư viện Tài liệu Đào tạo &amp; Học liệu Điện tử</h1>
+        <p class="hero-lead">Tra cứu tài liệu đào tạo, giáo trình, bài giảng và chương trình đào tạo theo từng Khoa, Ngành/Nghề của Trường Cao đẳng Công nghệ Hà Tĩnh.</p>
       </div>
 
       <form id="catalog-search-form" class="search-bar" role="search">
-        <label for="search-input" class="visually-hidden">Tìm kiếm giáo trình</label>
+        <label for="search-input" class="visually-hidden">Tìm kiếm tài liệu đào tạo</label>
         <input
           id="search-input"
           type="search"
           name="q"
-          placeholder="Tìm theo tên giáo trình, mã môn (VD: MĐ15), ngành nghề... (hỗ trợ gõ không dấu)"
+          placeholder="Tìm theo tên môn học, mã môn (VD: DN-M10, MC-01), khoa hoặc nghề... (hỗ trợ gõ không dấu)"
           autocomplete="off"
         >
         <button type="submit" class="btn btn-accent">Tìm kiếm</button>
@@ -340,7 +364,11 @@ pageRoutes.get("/", async (c) => {
       <div class="stats-strip" aria-label="Thống kê thư viện">
         <div class="stat-item">
           <strong id="stat-docs">${totalDocs}</strong>
-          <span>Giáo trình &amp; tài liệu</span>
+          <span>Tài liệu &amp; học liệu</span>
+        </div>
+        <div class="stat-item">
+          <strong id="stat-faculties">${faculties.length}</strong>
+          <span>Khoa chuyên môn</span>
         </div>
         <div class="stat-item">
           <strong id="stat-programs">${totalPrograms}</strong>
@@ -354,13 +382,29 @@ pageRoutes.get("/", async (c) => {
     </div>
   </section>
 
-  <section class="container catalog-section">
-    <div class="program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
-      <button type="button" class="pill is-active" data-program="" aria-pressed="true">
-        <span>Tất cả ngành/nghề</span>
-        <span class="pill-count">${totalDocs}</span>
-      </button>
-      ${programPillsHtml}
+  <section class="container catalog-section" data-total-pages="${totalPages}">
+    <div class="taxonomy-filters">
+      <div class="faculty-filter-row">
+        <span class="filter-row-label">Khoa:</span>
+        <div class="faculty-pills" id="faculty-pills" role="group" aria-label="Lọc theo khoa">
+          <button type="button" class="faculty-pill is-active" data-faculty="" aria-pressed="true">
+            <span>Tất cả Khoa</span>
+            <span class="pill-count">${totalDocs}</span>
+          </button>
+          ${facultyPillsHtml}
+        </div>
+      </div>
+
+      <div class="program-filter-row">
+        <span class="filter-row-label">Ngành / Nghề:</span>
+        <div class="program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
+          <button type="button" class="pill is-active" data-program="" data-faculty="" aria-pressed="true">
+            <span>Tất cả ngành/nghề</span>
+            <span class="pill-count">${totalDocs}</span>
+          </button>
+          ${programPillsHtml}
+        </div>
+      </div>
     </div>
 
     <div class="filter-toolbar">
@@ -368,16 +412,17 @@ pageRoutes.get("/", async (c) => {
         <label for="filter-level">Trình độ</label>
         <select id="filter-level">
           <option value="">Tất cả trình độ</option>
+          <option value="dung_chung">Dùng chung (CĐ / CĐLT / TC)</option>
           <option value="cao_dang">Cao đẳng</option>
           <option value="trung_cap">Trung cấp</option>
           <option value="so_cap">Sơ cấp</option>
-          <option value="dung_chung">Dùng chung</option>
         </select>
       </div>
       <div class="filter-group">
         <label for="filter-doctype">Loại tài liệu</label>
         <select id="filter-doctype">
           <option value="">Tất cả loại</option>
+          <option value="tai_lieu_dao_tao">Tài liệu đào tạo</option>
           <option value="giao_trinh">Giáo trình</option>
           <option value="chuong_trinh">Chương trình đào tạo</option>
           <option value="bai_giang">Bài giảng</option>
@@ -388,8 +433,9 @@ pageRoutes.get("/", async (c) => {
         <label for="filter-sort">Sắp xếp</label>
         <select id="filter-sort">
           <option value="updated">Mới cập nhật</option>
+          <option value="code">Mã môn học (A–Z)</option>
+          <option value="title">Tên môn học (A–Z)</option>
           <option value="views">Đọc nhiều nhất</option>
-          <option value="title">Tên A–Z</option>
         </select>
       </div>
       <div class="result-summary" id="result-summary" aria-live="polite">
@@ -401,14 +447,14 @@ pageRoutes.get("/", async (c) => {
       ${cardsHtml}
     </div>
 
-    <nav class="pagination" id="pagination" aria-label="Phân trang danh mục" hidden></nav>
+    <nav class="pagination" id="pagination" aria-label="Phân trang danh mục" ${totalPages <= 1 ? "hidden" : ""}></nav>
   </section>`;
 
   return c.html(
     renderLayout({
       title: "Thư viện điện tử — Trường Cao đẳng Công nghệ Hà Tĩnh (HTVTC ELIB)",
       description:
-        "Thư viện điện tử giáo trình, bài giảng và chương trình đào tạo Trường Cao đẳng Công nghệ Hà Tĩnh.",
+        "Thư viện điện tử tài liệu đào tạo, giáo trình, bài giảng và chương trình đào tạo Trường Cao đẳng Công nghệ Hà Tĩnh.",
       pageType: "catalog",
       bodyHtml,
     })
@@ -423,6 +469,7 @@ pageRoutes.get("/doc/:slug", async (c) => {
     `SELECT d.id, d.slug, d.code, d.title, d.program_id,
             p.name AS program_name, p.slug AS program_slug,
             p.color_hex AS program_color, p.icon_key AS program_icon,
+            p.faculty AS program_faculty,
             d.subject_name, d.level, d.doc_type, d.authors,
             d.publish_year, d.pages, d.description, d.is_demo,
             d.cover_version, d.view_count, d.updated_at
@@ -441,6 +488,7 @@ pageRoutes.get("/doc/:slug", async (c) => {
       program_slug: string;
       program_color: string;
       program_icon: IconKey;
+      program_faculty: string | null;
       subject_name: string | null;
       level: LevelCode;
       doc_type: DocTypeCode;
@@ -462,7 +510,7 @@ pageRoutes.get("/doc/:slug", async (c) => {
         pageType: "detail",
         bodyHtml: `<section class="container not-found-box">
           <h1>Không tìm thấy tài liệu</h1>
-          <p>Giáo trình bạn tìm kiếm không tồn tại hoặc đang ở trạng thái tạm ẩn.</p>
+          <p>Tài liệu bạn tìm kiếm không tồn tại hoặc đang ở trạng thái tạm ẩn.</p>
           <a href="/" class="btn btn-primary">Quay về danh mục thư viện</a>
         </section>`,
       }),
@@ -471,30 +519,73 @@ pageRoutes.get("/doc/:slug", async (c) => {
   }
 
   const doc = mapPublicDoc(row);
-  const { results: relatedRows } = await c.env.DB.prepare(
-    `SELECT d.id, d.slug, d.code, d.title, d.program_id,
-            p.name AS program_name, p.slug AS program_slug,
-            p.color_hex AS program_color, p.icon_key AS program_icon,
-            d.subject_name, d.level, d.doc_type, d.authors,
-            d.publish_year, d.pages, d.description, d.is_demo,
-            d.cover_version, d.view_count, d.updated_at
-     FROM documents d
-     JOIN programs p ON p.id = d.program_id
-     WHERE d.program_id = ? AND d.id != ? AND d.is_published = 1
-     ORDER BY d.view_count DESC, d.updated_at DESC
-     LIMIT 4`
-  )
-    .bind(doc.program_id, doc.id)
-    .all<typeof row>();
+  const [{ results: linkedPrograms }, { results: relatedRows }] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT p.id, p.slug, p.name, p.faculty, p.color_hex
+       FROM document_programs dp
+       JOIN programs p ON p.id = dp.program_id
+       WHERE dp.document_id = ? AND p.is_active = 1
+       ORDER BY p.sort_order ASC, p.name ASC`
+    )
+      .bind(doc.id)
+      .all<{
+        id: number;
+        slug: string;
+        name: string;
+        faculty: string | null;
+        color_hex: string;
+      }>(),
+    c.env.DB.prepare(
+      `SELECT d.id, d.slug, d.code, d.title, d.program_id,
+              p.name AS program_name, p.slug AS program_slug,
+              p.color_hex AS program_color, p.icon_key AS program_icon,
+              p.faculty AS program_faculty,
+              d.subject_name, d.level, d.doc_type, d.authors,
+              d.publish_year, d.pages, d.description, d.is_demo,
+              d.cover_version, d.view_count, d.updated_at
+       FROM documents d
+       JOIN programs p ON p.id = d.program_id
+       WHERE d.id != ? AND d.is_published = 1
+         AND EXISTS (
+           SELECT 1 FROM document_programs dp
+           WHERE dp.document_id = d.id AND dp.program_id = ?
+         )
+       ORDER BY d.view_count DESC, d.updated_at DESC
+       LIMIT 4`
+    )
+      .bind(doc.id, doc.program_id)
+      .all<typeof row>(),
+  ]);
 
   const related = relatedRows.map(mapPublicDoc);
   const levelLabel = LEVEL_LABELS[doc.level] ?? doc.level;
   const docTypeLabel = DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type;
 
+  const sharedProgramsHtml =
+    linkedPrograms.length > 0
+      ? `<div class="shared-programs-block">
+          <span class="shared-programs-label">Áp dụng cho ngành / nghề (${linkedPrograms.length}):</span>
+          <div class="shared-programs-list">
+            ${linkedPrograms
+              .map(
+                (p) =>
+                  `<a class="badge-program badge-program-link" href="/?program=${encodeURIComponent(p.slug)}" style="--prog-color:${escapeHtml(p.color_hex)}">${escapeHtml(p.name)}</a>`
+              )
+              .join("")}
+          </div>
+        </div>`
+      : "";
+
   const bodyHtml = `
   <section class="container detail-section">
     <nav class="breadcrumb" aria-label="Điều hướng">
       <a href="/">Danh mục thư viện</a>
+      ${
+        doc.program_faculty
+          ? `<span aria-hidden="true">/</span>
+             <a href="/?faculty=${encodeURIComponent(doc.program_faculty)}">${escapeHtml(doc.program_faculty)}</a>`
+          : ""
+      }
       <span aria-hidden="true">/</span>
       <a href="/?program=${encodeURIComponent(doc.program_slug)}">${escapeHtml(doc.program_name)}</a>
       <span aria-hidden="true">/</span>
@@ -524,12 +615,14 @@ pageRoutes.get("/doc/:slug", async (c) => {
 
         ${doc.description ? `<p class="detail-desc">${escapeHtml(doc.description)}</p>` : ""}
 
+        ${sharedProgramsHtml}
+
         <dl class="meta-grid">
           <div><dt>Mã môn / Mô-đun</dt><dd>${escapeHtml(doc.code ?? "Đang cập nhật")}</dd></div>
           <div><dt>Môn học</dt><dd>${escapeHtml(doc.subject_name ?? "Đang cập nhật")}</dd></div>
+          <div><dt>Khoa phụ trách</dt><dd>${escapeHtml(doc.program_faculty ?? "Trường CĐ Công nghệ Hà Tĩnh")}</dd></div>
           <div><dt>Đơn vị biên soạn</dt><dd>${escapeHtml(doc.authors ?? "Trường CĐ Công nghệ Hà Tĩnh")}</dd></div>
           <div><dt>Năm ban hành</dt><dd>${escapeHtml(doc.publish_year ? String(doc.publish_year) : "Đang cập nhật")}</dd></div>
-          <div><dt>Số trang</dt><dd>${escapeHtml(doc.pages ? `${doc.pages} trang` : "Đang cập nhật")}</dd></div>
           <div><dt>Lượt đọc</dt><dd id="detail-view-count">${doc.view_count} lượt</dd></div>
         </dl>
       </div>

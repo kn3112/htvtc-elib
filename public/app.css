@@ -368,11 +368,115 @@ a:hover {
   padding: 28px 0 56px;
 }
 
+.taxonomy-filters {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.faculty-filter-row,
+.program-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.filter-row-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  min-width: 96px;
+}
+
+.faculty-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+
+.faculty-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--brand-sky-tint);
+  color: var(--brand-primary-dark);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.faculty-pill:hover {
+  border-color: var(--brand-primary);
+  background: #dff2fe;
+}
+
+.faculty-pill.is-active {
+  background: var(--brand-primary-dark);
+  border-color: var(--brand-primary-dark);
+  color: #ffffff;
+}
+
+.faculty-pill.is-active .pill-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
 .program-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 20px;
+  flex: 1;
+}
+
+.shared-programs-block {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--brand-sky-tint);
+  border: 1px solid #bae6fd;
+}
+
+.shared-programs-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-primary-dark);
+  margin-bottom: 8px;
+}
+
+.shared-programs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge-program-link {
+  text-decoration: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.badge-program-link:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  color: var(--ink-muted);
+  font-weight: 700;
 }
 
 .pill {
