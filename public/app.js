@@ -127,22 +127,26 @@
     if (!slot) return;
 
     if (!currentStudent) {
-      slot.innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-open-login>Đăng nhập SV</button>`;
+      slot.innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-open-login>Đăng nhập</button>`;
       slot.querySelector("[data-open-login]")?.addEventListener("click", () => {
         document.getElementById("login-dialog")?.showModal();
       });
       return;
     }
 
-    const initials = currentStudent.full_name
-      .split(/\s+/)
-      .slice(-1)[0]
-      ?.slice(0, 2)
-      .toUpperCase() || "SV";
-
-    slot.innerHTML = `<button type="button" class="student-chip" id="btn-open-profile" aria-label="Mở hồ sơ sinh viên">
-      <span class="student-avatar">${escapeHtml(initials)}</span>
-      <span>${escapeHtml(currentStudent.student_code)} • ${escapeHtml(currentStudent.class_name)}</span>
+    const label = `${currentStudent.student_code} — ${currentStudent.full_name}`;
+    slot.innerHTML = `<button
+      type="button"
+      class="user-avatar-btn"
+      id="btn-open-profile"
+      aria-label="${escapeHtml(`Mở hồ sơ tài khoản ${label}`)}"
+      title="${escapeHtml(label)}"
+    >
+      <svg class="user-avatar-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <span class="user-avatar-status" aria-hidden="true"></span>
     </button>`;
 
     slot.querySelector("#btn-open-profile")?.addEventListener("click", () => {
