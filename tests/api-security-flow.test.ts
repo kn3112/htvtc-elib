@@ -303,6 +303,8 @@ describe("Public catalog, security & student reader flow", () => {
     expect(homeHtml).toContain("Trường Cao đẳng Công nghệ Hà Tĩnh");
     expect(homeHtml).toContain("Thư viện Giáo trình &amp; Học liệu Điện tử");
     expect(homeHtml).toContain("/logo-htvtc.png");
+    expect(homeHtml).toContain('property="og:image" content="https://elib.htvtc.edu.vn/og-image.jpg"');
+    expect(homeHtml).toContain('name="twitter:card" content="summary_large_image"');
     expect(homeHtml).not.toContain("Mẫu kiểm thử");
     expect(homeHtml).not.toContain("kiểm định chất lượng GDNN");
     expect(homeHtml).not.toContain(secretDriveId);

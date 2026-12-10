@@ -12,6 +12,9 @@ import {
 import type { AppContextEnv } from "../middleware/auth";
 import { mapPublicDoc } from "./public";
 
+const SITE_ORIGIN = "https://elib.htvtc.edu.vn";
+const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.jpg`;
+
 function renderLayout(opts: {
   title: string;
   description: string;
@@ -22,6 +25,10 @@ function renderLayout(opts: {
   const safeTitle = escapeHtml(opts.title);
   const safeDesc = escapeHtml(opts.description);
   const docAttr = opts.docSlug ? ` data-doc-slug="${escapeHtml(opts.docSlug)}"` : "";
+  const canonicalUrl = opts.docSlug
+    ? `${SITE_ORIGIN}/doc/${encodeURIComponent(opts.docSlug)}`
+    : `${SITE_ORIGIN}/`;
+  const ogType = opts.pageType === "detail" ? "article" : "website";
 
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -31,7 +38,29 @@ function renderLayout(opts: {
   <title>${safeTitle}</title>
   <meta name="description" content="${safeDesc}">
   <meta name="theme-color" content="#272996">
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="icon" href="/logo-htvtc.png" type="image/png">
+
+  <!-- Open Graph / Social Sharing (Zalo, Facebook, Messenger, Telegram) -->
+  <meta property="og:type" content="${ogType}">
+  <meta property="og:site_name" content="Thư viện điện tử — Trường Cao đẳng Công nghệ Hà Tĩnh">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+  <meta property="og:title" content="${safeTitle}">
+  <meta property="og:description" content="${safeDesc}">
+  <meta property="og:image" content="${OG_IMAGE_URL}">
+  <meta property="og:image:secure_url" content="${OG_IMAGE_URL}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Thư viện Giáo trình &amp; Học liệu Điện tử — Trường Cao đẳng Công nghệ Hà Tĩnh">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${safeTitle}">
+  <meta name="twitter:description" content="${safeDesc}">
+  <meta name="twitter:image" content="${OG_IMAGE_URL}">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
