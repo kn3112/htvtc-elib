@@ -373,22 +373,129 @@
     if (docTypeSelect && state.doc_type) docTypeSelect.value = state.doc_type;
     if (sortSelect && state.sort) sortSelect.value = state.sort;
 
-    // Scroll-fade fallback for browsers without CSS scroll-driven animations
-    function updateRailFades(rail) {
-      if (!rail || CSS.supports("animation-timeline", "scroll()")) return;
-      const maxScroll = rail.scrollWidth - rail.clientWidth;
-      rail.classList.toggle("more-start", rail.scrollLeft > 4);
-      rail.classList.toggle("more-end", maxScroll - rail.scrollLeft > 4);
+    const reduceMotion = () =>
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const railBoxes = Array.from(document.querySelectorAll("[data-rail-box]"));
+
+    function syncRailBox(box) {
+      const rail = box.querySelector(".chip-rail");
+      if (!rail) return;
+      const prevBtn = box.querySelector('[data-rail-nav="prev"]');
+      const nextBtn = box.querySelector('[data-rail-nav="next"]');
+      const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      const hasMoreStart = maxScroll > 4 && rail.scrollLeft > 4;
+      const hasMoreEnd = maxScroll > 4 && maxScroll - rail.scrollLeft > 4;
+
+      if (!CSS.supports("animation-timeline", "scroll()")) {
+        rail.classList.toggle("more-start", hasMoreStart);
+        rail.classList.toggle("more-end", hasMoreEnd);
+      }
+
+      if (prevBtn) {
+        const wasFocused = document.activeElement === prevBtn;
+        prevBtn.hidden = !hasMoreStart;
+        if (wasFocused && prevBtn.hidden && nextBtn && !nextBtn.hidden) {
+          nextBtn.focus();
+        }
+      }
+      if (nextBtn) {
+        const wasFocused = document.activeElement === nextBtn;
+        nextBtn.hidden = !hasMoreEnd;
+        if (wasFocused && nextBtn.hidden && prevBtn && !prevBtn.hidden) {
+          prevBtn.focus();
+        }
+      }
     }
 
-    const rails = [facultyWrap, pillsWrap].filter(Boolean);
-    if (!CSS.supports("animation-timeline", "scroll()")) {
-      rails.forEach((rail) => {
-        updateRailFades(rail);
-        rail.addEventListener("scroll", () => updateRailFades(rail), { passive: true });
-      });
-      window.addEventListener("resize", () => rails.forEach(updateRailFades), { passive: true });
+    function syncAllRails() {
+      railBoxes.forEach(syncRailBox);
     }
+
+    railBoxes.forEach((box) => {
+      const rail = box.querySelector(".chip-rail");
+      if (!rail) return;
+      const prevBtn = box.querySelector('[data-rail-nav="prev"]');
+      const nextBtn = box.querySelector('[data-rail-nav="next"]');
+
+      prevBtn?.addEventListener("click", () => {
+        const step = Math.max(180, Math.round(rail.clientWidth * 0.72));
+        rail.scrollBy({ left: -step, behavior: reduceMotion() ? "auto" : "smooth" });
+      });
+
+      nextBtn?.addEventListener("click", () => {
+        const step = Math.max(180, Math.round(rail.clientWidth * 0.72));
+        rail.scrollBy({ left: step, behavior: reduceMotion() ? "auto" : "smooth" });
+      });
+
+      rail.addEventListener("scroll", () => syncRailBox(box), { passive: true });
+
+      // Translate vertical mouse wheel to horizontal scroll when rail overflows
+      rail.addEventListener(
+        "wheel",
+        (e) => {
+          if (rail.scrollWidth <= rail.clientWidth + 4) return;
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            rail.scrollLeft += e.deltaY;
+          }
+        },
+        { passive: false }
+      );
+
+      // Mouse click-and-drag scrolling when rail overflows
+      let isDown = false;
+      let startX = 0;
+      let startScroll = 0;
+      let dragged = false;
+
+      rail.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "mouse" || e.button !== 0) return;
+        if (rail.scrollWidth <= rail.clientWidth + 4) return;
+        isDown = true;
+        dragged = false;
+        startX = e.clientX;
+        startScroll = rail.scrollLeft;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDown) return;
+        const dx = e.clientX - startX;
+        if (!dragged && Math.abs(dx) > 6) {
+          dragged = true;
+          rail.classList.add("is-dragging");
+        }
+        if (dragged) {
+          rail.scrollLeft = startScroll - dx;
+        }
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!isDown) return;
+        isDown = false;
+        rail.classList.remove("is-dragging");
+        if (dragged) {
+          rail.dataset.suppressClick = "1";
+          setTimeout(() => {
+            delete rail.dataset.suppressClick;
+          }, 0);
+        }
+      });
+
+      rail.addEventListener(
+        "click",
+        (e) => {
+          if (rail.dataset.suppressClick === "1") {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        },
+        true
+      );
+    });
+
+    window.addEventListener("resize", syncAllRails, { passive: true });
+    syncAllRails();
 
     function syncFilterMetaUI() {
       const advCount = (state.level ? 1 : 0) + (state.doc_type ? 1 : 0);
@@ -420,7 +527,7 @@
       });
 
       syncFilterMetaUI();
-      rails.forEach(updateRailFades);
+      requestAnimationFrame(syncAllRails);
     }
 
     function renderCards(items) {
@@ -574,8 +681,12 @@
       }
       state.page = 1;
       syncPillUI();
-      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      pillsWrap?.scrollTo({ left: 0, behavior: "smooth" });
+      if (facultyWrap && facultyWrap.scrollWidth > facultyWrap.clientWidth + 4) {
+        btn.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", inline: "center", block: "nearest" });
+      }
+      if (pillsWrap && pillsWrap.scrollWidth > pillsWrap.clientWidth + 4) {
+        pillsWrap.scrollTo({ left: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+      }
       fetchCatalog();
     });
 
@@ -585,7 +696,9 @@
       state.program = btn.getAttribute("data-program") || "";
       state.page = 1;
       syncPillUI();
-      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      if (pillsWrap.scrollWidth > pillsWrap.clientWidth + 4) {
+        btn.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", inline: "center", block: "nearest" });
+      }
       fetchCatalog();
     });
 

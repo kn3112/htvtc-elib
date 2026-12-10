@@ -2,6 +2,13 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.1.5] - 2026-12-10
+
+### Changed
+- Tối ưu trải nghiệm bộ lọc **Khoa / Ngành nghề** đồng bộ cho cả máy tính (Desktop) lẫn điện thoại (`src/routes/pages.ts`, `public/app.css`, `public/app.js`):
+  - **Trên máy tính (`≥ 820px`):** Hiển thị đầy đủ **Khoa** gọn trong 1 dòng và **Ngành / Nghề** gọn trong 2 dòng — nhìn thấy toàn bộ danh mục ngay lập tức, bấm 1 chạm không cần cuộn hay kéo.
+  - **Trên điện thoại & cửa sổ web hẹp (`< 820px`):** Giữ thanh chip vuốt ngang gọn nhẹ kèm **nút mũi tên `‹` / `›`** tự ẩn/hiện theo vùng cuộn (với chuột), hỗ trợ **kéo giữ bằng chuột (click-and-drag)** và **lăn con lăn chuột ngang**.
+
 ## [1.1.4] - 2026-12-10
 
 ### Changed

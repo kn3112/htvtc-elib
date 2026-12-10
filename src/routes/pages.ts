@@ -64,7 +64,7 @@ function renderLayout(opts: {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=5">
+  <link rel="stylesheet" href="/app.css?v=6">
 </head>
 <body data-page="${opts.pageType}"${docAttr}>
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
@@ -235,7 +235,7 @@ function renderLayout(opts: {
     </div>
   </dialog>
 
-  <script src="/app.js?v=5" defer></script>
+  <script src="/app.js?v=6" defer></script>
 </body>
 </html>`;
 }
@@ -419,23 +419,31 @@ pageRoutes.get("/", async (c) => {
     <div class="taxonomy-filters">
       <div class="chip-rail-wrap">
         <span class="chip-rail-label">Khoa</span>
-        <div class="chip-rail faculty-pills" id="faculty-pills" role="group" aria-label="Lọc theo khoa">
-          <button type="button" class="faculty-pill is-active" data-faculty="" aria-pressed="true">
-            <span>Tất cả Khoa</span>
-            <span class="pill-count">${totalDocs}</span>
-          </button>
-          ${facultyPillsHtml}
+        <div class="chip-rail-box" data-rail-box>
+          <button type="button" class="rail-nav-btn rail-nav-prev" data-rail-nav="prev" aria-label="Cuộn danh sách khoa sang trái" hidden>‹</button>
+          <div class="chip-rail faculty-pills" id="faculty-pills" role="group" aria-label="Lọc theo khoa">
+            <button type="button" class="faculty-pill is-active" data-faculty="" aria-pressed="true">
+              <span>Tất cả Khoa</span>
+              <span class="pill-count">${totalDocs}</span>
+            </button>
+            ${facultyPillsHtml}
+          </div>
+          <button type="button" class="rail-nav-btn rail-nav-next" data-rail-nav="next" aria-label="Cuộn danh sách khoa sang phải" hidden>›</button>
         </div>
       </div>
 
       <div class="chip-rail-wrap">
         <span class="chip-rail-label">Ngành / Nghề</span>
-        <div class="chip-rail program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
-          <button type="button" class="pill is-active" data-program="" data-faculty="" aria-pressed="true">
-            <span>Tất cả ngành/nghề</span>
-            <span class="pill-count">${totalDocs}</span>
-          </button>
-          ${programPillsHtml}
+        <div class="chip-rail-box" data-rail-box>
+          <button type="button" class="rail-nav-btn rail-nav-prev" data-rail-nav="prev" aria-label="Cuộn danh sách ngành nghề sang trái" hidden>‹</button>
+          <div class="chip-rail program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
+            <button type="button" class="pill is-active" data-program="" data-faculty="" aria-pressed="true">
+              <span>Tất cả ngành/nghề</span>
+              <span class="pill-count">${totalDocs}</span>
+            </button>
+            ${programPillsHtml}
+          </div>
+          <button type="button" class="rail-nav-btn rail-nav-next" data-rail-nav="next" aria-label="Cuộn danh sách ngành nghề sang phải" hidden>›</button>
         </div>
       </div>
     </div>
