@@ -2,6 +2,11 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.1.2] - 2026-12-10
+
+### Changed
+- Cập nhật **năm ban hành sang `2026`** (và mô tả khung chương trình đào tạo `2026`) cho 4 tài liệu chuyên ngành **Tự động hóa công nghiệp** (`TD-C01`, `TD-M01`, `TD-M02`, `TD-M03`) trên Cloudflare D1 (`htvtc-elib-db`) và đồng bộ `seeds/0002_ctdt_2024_catalog.sql`; đồng thời tăng `cover_version` để làm mới ảnh bìa SVG hiển thị năm `2026`.
+
 ## [1.1.1] - 2026-12-10
 
 ### Added
