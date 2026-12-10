@@ -348,6 +348,10 @@
     const levelSelect = document.getElementById("filter-level");
     const docTypeSelect = document.getElementById("filter-doctype");
     const sortSelect = document.getElementById("filter-sort");
+    const filterToggleBtn = document.getElementById("btn-toggle-filters");
+    const filterBadge = document.getElementById("filter-active-badge");
+    const advancedPanel = document.getElementById("advanced-filters");
+    const clearBtn = document.getElementById("btn-clear-filters");
     const grid = document.getElementById("book-grid");
     const summary = document.getElementById("result-summary");
     const pagination = document.getElementById("pagination");
@@ -369,6 +373,35 @@
     if (docTypeSelect && state.doc_type) docTypeSelect.value = state.doc_type;
     if (sortSelect && state.sort) sortSelect.value = state.sort;
 
+    // Scroll-fade fallback for browsers without CSS scroll-driven animations
+    function updateRailFades(rail) {
+      if (!rail || CSS.supports("animation-timeline", "scroll()")) return;
+      const maxScroll = rail.scrollWidth - rail.clientWidth;
+      rail.classList.toggle("more-start", rail.scrollLeft > 4);
+      rail.classList.toggle("more-end", maxScroll - rail.scrollLeft > 4);
+    }
+
+    const rails = [facultyWrap, pillsWrap].filter(Boolean);
+    if (!CSS.supports("animation-timeline", "scroll()")) {
+      rails.forEach((rail) => {
+        updateRailFades(rail);
+        rail.addEventListener("scroll", () => updateRailFades(rail), { passive: true });
+      });
+      window.addEventListener("resize", () => rails.forEach(updateRailFades), { passive: true });
+    }
+
+    function syncFilterMetaUI() {
+      const advCount = (state.level ? 1 : 0) + (state.doc_type ? 1 : 0);
+      if (filterBadge) {
+        filterBadge.textContent = String(advCount);
+        filterBadge.hidden = advCount === 0;
+      }
+      const hasAnyFilter = Boolean(
+        state.q || state.faculty || state.program || state.level || state.doc_type
+      );
+      if (clearBtn) clearBtn.hidden = !hasAnyFilter;
+    }
+
     function syncPillUI() {
       facultyWrap?.querySelectorAll(".faculty-pill").forEach((pill) => {
         const active = (pill.getAttribute("data-faculty") || "") === state.faculty;
@@ -385,6 +418,9 @@
         pill.classList.toggle("is-active", active);
         pill.setAttribute("aria-pressed", active ? "true" : "false");
       });
+
+      syncFilterMetaUI();
+      rails.forEach(updateRailFades);
     }
 
     function renderCards(items) {
@@ -489,14 +525,38 @@
       renderCards(data.items || []);
       renderPagination(data.page || 1, data.total_pages || 1);
       if (summary) {
-        summary.innerHTML = `Hiển thị <strong>${(data.items || []).length}</strong> / ${data.total || 0} tài liệu`;
+        summary.innerHTML = `<strong>${data.total || 0}</strong> tài liệu`;
       }
     }
+
+    filterToggleBtn?.addEventListener("click", () => {
+      if (!advancedPanel) return;
+      const expanded = filterToggleBtn.getAttribute("aria-expanded") === "true";
+      filterToggleBtn.setAttribute("aria-expanded", expanded ? "false" : "true");
+      advancedPanel.classList.toggle("is-open", !expanded);
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      state.q = "";
+      state.faculty = "";
+      state.program = "";
+      state.level = "";
+      state.doc_type = "";
+      state.page = 1;
+      if (searchInput) searchInput.value = "";
+      if (levelSelect) levelSelect.value = "";
+      if (docTypeSelect) docTypeSelect.value = "";
+      syncPillUI();
+      pillsWrap?.scrollTo({ left: 0, behavior: "smooth" });
+      facultyWrap?.scrollTo({ left: 0, behavior: "smooth" });
+      fetchCatalog();
+    });
 
     searchForm?.addEventListener("submit", (e) => {
       e.preventDefault();
       state.q = (searchInput?.value || "").trim();
       state.page = 1;
+      syncFilterMetaUI();
       fetchCatalog();
     });
 
@@ -514,6 +574,8 @@
       }
       state.page = 1;
       syncPillUI();
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      pillsWrap?.scrollTo({ left: 0, behavior: "smooth" });
       fetchCatalog();
     });
 
@@ -523,18 +585,21 @@
       state.program = btn.getAttribute("data-program") || "";
       state.page = 1;
       syncPillUI();
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
       fetchCatalog();
     });
 
     levelSelect?.addEventListener("change", () => {
       state.level = levelSelect.value;
       state.page = 1;
+      syncFilterMetaUI();
       fetchCatalog();
     });
 
     docTypeSelect?.addEventListener("change", () => {
       state.doc_type = docTypeSelect.value;
       state.page = 1;
+      syncFilterMetaUI();
       fetchCatalog();
     });
 
@@ -548,8 +613,11 @@
     if (state.q || state.faculty || state.program || state.level || state.doc_type || state.sort !== "updated" || state.page > 1) {
       syncPillUI();
       fetchCatalog();
-    } else if (initialTotalPages > 1) {
-      renderPagination(1, initialTotalPages);
+    } else {
+      syncFilterMetaUI();
+      if (initialTotalPages > 1) {
+        renderPagination(1, initialTotalPages);
+      }
     }
   }
 
