@@ -64,7 +64,7 @@ function renderLayout(opts: {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=4">
+  <link rel="stylesheet" href="/app.css?v=5">
 </head>
 <body data-page="${opts.pageType}"${docAttr}>
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
@@ -235,7 +235,7 @@ function renderLayout(opts: {
     </div>
   </dialog>
 
-  <script src="/app.js?v=4" defer></script>
+  <script src="/app.js?v=5" defer></script>
 </body>
 </html>`;
 }
@@ -380,11 +380,15 @@ pageRoutes.get("/", async (c) => {
 
       <form id="catalog-search-form" class="search-bar" role="search">
         <label for="search-input" class="visually-hidden">Tìm kiếm tài liệu đào tạo</label>
+        <svg class="search-bar-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
         <input
           id="search-input"
           type="search"
           name="q"
-          placeholder="Tìm theo tên môn học, mã môn (VD: DN-M10, MC-01), khoa hoặc nghề... (hỗ trợ gõ không dấu)"
+          placeholder="Tìm tên môn, mã môn (VD: DN-M10), khoa, nghề..."
           autocomplete="off"
         >
         <button type="submit" class="btn btn-accent">Tìm kiếm</button>
@@ -393,19 +397,19 @@ pageRoutes.get("/", async (c) => {
       <div class="stats-strip" aria-label="Thống kê thư viện">
         <div class="stat-item">
           <strong id="stat-docs">${totalDocs}</strong>
-          <span>Tài liệu &amp; học liệu</span>
+          <span>Tài liệu</span>
         </div>
         <div class="stat-item">
           <strong id="stat-faculties">${faculties.length}</strong>
-          <span>Khoa chuyên môn</span>
+          <span>Khoa</span>
         </div>
         <div class="stat-item">
           <strong id="stat-programs">${totalPrograms}</strong>
-          <span>Ngành / Nghề đào tạo</span>
+          <span>Ngành / Nghề</span>
         </div>
         <div class="stat-item">
           <strong id="stat-views">${totalViews}</strong>
-          <span>Lượt đọc toàn văn</span>
+          <span>Lượt đọc</span>
         </div>
       </div>
     </div>
@@ -413,9 +417,9 @@ pageRoutes.get("/", async (c) => {
 
   <section class="container catalog-section" data-total-pages="${totalPages}">
     <div class="taxonomy-filters">
-      <div class="faculty-filter-row">
-        <span class="filter-row-label">Khoa:</span>
-        <div class="faculty-pills" id="faculty-pills" role="group" aria-label="Lọc theo khoa">
+      <div class="chip-rail-wrap">
+        <span class="chip-rail-label">Khoa</span>
+        <div class="chip-rail faculty-pills" id="faculty-pills" role="group" aria-label="Lọc theo khoa">
           <button type="button" class="faculty-pill is-active" data-faculty="" aria-pressed="true">
             <span>Tất cả Khoa</span>
             <span class="pill-count">${totalDocs}</span>
@@ -424,9 +428,9 @@ pageRoutes.get("/", async (c) => {
         </div>
       </div>
 
-      <div class="program-filter-row">
-        <span class="filter-row-label">Ngành / Nghề:</span>
-        <div class="program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
+      <div class="chip-rail-wrap">
+        <span class="chip-rail-label">Ngành / Nghề</span>
+        <div class="chip-rail program-pills" id="program-pills" role="group" aria-label="Lọc theo ngành nghề">
           <button type="button" class="pill is-active" data-program="" data-faculty="" aria-pressed="true">
             <span>Tất cả ngành/nghề</span>
             <span class="pill-count">${totalDocs}</span>
@@ -437,38 +441,63 @@ pageRoutes.get("/", async (c) => {
     </div>
 
     <div class="filter-toolbar">
-      <div class="filter-group">
-        <label for="filter-level">Trình độ</label>
-        <select id="filter-level">
-          <option value="">Tất cả trình độ</option>
-          <option value="dung_chung">Dùng chung (CĐ / CĐLT / TC)</option>
-          <option value="cao_dang">Cao đẳng</option>
-          <option value="trung_cap">Trung cấp</option>
-          <option value="so_cap">Sơ cấp</option>
-        </select>
+      <div class="toolbar-left">
+        <div class="result-summary" id="result-summary" aria-live="polite">
+          <strong>${totalDocs}</strong> tài liệu
+        </div>
+        <button type="button" class="btn-clear-filters" id="btn-clear-filters" hidden>
+          ✕ Xóa lọc
+        </button>
       </div>
-      <div class="filter-group">
-        <label for="filter-doctype">Loại tài liệu</label>
-        <select id="filter-doctype">
-          <option value="">Tất cả loại</option>
-          <option value="tai_lieu_dao_tao">Tài liệu đào tạo</option>
-          <option value="giao_trinh">Giáo trình</option>
-          <option value="chuong_trinh">Chương trình đào tạo</option>
-          <option value="bai_giang">Bài giảng</option>
-          <option value="tham_khao">Tài liệu tham khảo</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="filter-sort">Sắp xếp</label>
-        <select id="filter-sort">
-          <option value="updated">Mới cập nhật</option>
-          <option value="code">Mã môn học (A–Z)</option>
-          <option value="title">Tên môn học (A–Z)</option>
-          <option value="views">Đọc nhiều nhất</option>
-        </select>
-      </div>
-      <div class="result-summary" id="result-summary" aria-live="polite">
-        Hiển thị <strong>${docs.length}</strong> / ${totalDocs} tài liệu
+
+      <div class="toolbar-right">
+        <button
+          type="button"
+          class="filter-toggle-btn"
+          id="btn-toggle-filters"
+          aria-expanded="false"
+          aria-controls="advanced-filters"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span>Bộ lọc</span>
+          <span class="filter-badge" id="filter-active-badge" hidden>0</span>
+        </button>
+
+        <div class="filter-select-wrap sort-select-wrap">
+          <label for="filter-sort" class="visually-hidden">Sắp xếp</label>
+          <select id="filter-sort" aria-label="Sắp xếp tài liệu">
+            <option value="updated">Mới cập nhật</option>
+            <option value="code">Mã môn (A–Z)</option>
+            <option value="title">Tên môn (A–Z)</option>
+            <option value="views">Đọc nhiều nhất</option>
+          </select>
+        </div>
+
+        <div class="advanced-filters" id="advanced-filters">
+          <div class="filter-select-wrap">
+            <label for="filter-level">Trình độ</label>
+            <select id="filter-level">
+              <option value="">Tất cả trình độ</option>
+              <option value="dung_chung">Dùng chung (CĐ / CĐLT / TC)</option>
+              <option value="cao_dang">Cao đẳng</option>
+              <option value="trung_cap">Trung cấp</option>
+              <option value="so_cap">Sơ cấp</option>
+            </select>
+          </div>
+          <div class="filter-select-wrap">
+            <label for="filter-doctype">Loại</label>
+            <select id="filter-doctype">
+              <option value="">Tất cả loại</option>
+              <option value="tai_lieu_dao_tao">Tài liệu đào tạo</option>
+              <option value="giao_trinh">Giáo trình</option>
+              <option value="chuong_trinh">Chương trình đào tạo</option>
+              <option value="bai_giang">Bài giảng</option>
+              <option value="tham_khao">Tài liệu tham khảo</option>
+            </select>
+          </div>
+        </div>
       </div>
     </div>
 

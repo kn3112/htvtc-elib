@@ -2,6 +2,14 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.1.4] - 2026-12-10
+
+### Changed
+- Thiết kế lại hoàn toàn khu vực lọc **Khoa / Ngành nghề / Bộ lọc** trên trang chủ (`src/routes/pages.ts`, `public/app.css`, `public/app.js`) theo chuẩn hiện đại:
+  - Gom 2 hàng **Khoa** và **Ngành / Nghề** thành **2 thanh chip vuốt ngang 1 dòng** (`scroll-snap-type: x proximity`) kèm hiệu ứng mờ mép theo vị trí cuộn (`scroll-driven animation` + fallback), tự động căn giữa chip đang chọn — giảm chiều cao bộ lọc trên di động từ hơn 1 màn hình xuống chỉ còn ~130px.
+  - Gộp thanh công cụ lọc thành **1 hàng gọn duy nhất** (số lượng tài liệu + nút `Xóa lọc` + nút `Bộ lọc` mở gọn `Trình độ`/`Loại` trên di động + `Sắp xếp`).
+  - Giữ thanh tìm kiếm 1 hàng gọn trên di động và chuyển lưới sách di động sang **2 cột** sắc nét, giúp thấy ngay danh mục tài liệu ngay từ màn hình đầu tiên.
+
 ## [1.1.3] - 2026-12-10
 
 ### Changed
