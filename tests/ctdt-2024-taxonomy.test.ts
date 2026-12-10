@@ -20,7 +20,7 @@ describe("CTDT 2024 taxonomy, shared subjects (Approach A) & covers", () => {
       items: Array<{ slug: string; faculty: string; document_count: number }>;
     };
 
-    expect(docsBody.total).toBe(167);
+    expect(docsBody.total).toBe(168);
     expect(progsBody.items.length).toBe(11); // 10 trades + Môn học chung & Cơ sở
 
     const faculties = new Set(progsBody.items.map((p) => p.faculty));
@@ -39,7 +39,7 @@ describe("CTDT 2024 taxonomy, shared subjects (Approach A) & covers", () => {
     expect(bySlug.get("tu-dong-hoa-cong-nghiep")).toBe(47);
     expect(bySlug.get("may-thoi-trang")).toBe(22);
     expect(bySlug.get("cham-soc-sac-dep")).toBe(21);
-    expect(bySlug.get("ky-thuat-che-bien-mon-an")).toBe(24);
+    expect(bySlug.get("ky-thuat-che-bien-mon-an")).toBe(25);
     expect(bySlug.get("van-hanh-may-thi-cong-nen")).toBe(19);
   });
 
