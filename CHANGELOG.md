@@ -2,6 +2,13 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.0.1] - 2026-12-09
+
+### Changed
+- Bỏ toàn bộ nhãn/ghi chú "Mẫu kiểm thử" / "Tài liệu mẫu kiểm thử" trên thẻ sách, trang chi tiết và trình đọc (`src/routes/pages.ts`, `public/app.js`).
+- Cập nhật dòng phụ chân trang thành **"Thư viện Giáo trình & Học liệu Điện tử"**.
+- Chỉnh gọn nội dung khối đăng nhập trên trang xem tài liệu: đổi tiêu đề thành **"Đăng nhập để đọc toàn văn tài liệu"**, nội dung thành **"Để xem nội dung, vui lòng đăng nhập bằng Mã sinh viên và mã PIN đã được cấp."**, và bỏ gợi ý tài khoản/PIN kiểm định trên giao diện công khai.
+
 ## [1.0.0] - 2026-12-09
 
 ### Added

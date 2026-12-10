@@ -301,13 +301,21 @@ describe("Public catalog, security & student reader flow", () => {
     expect(homeRes.headers.get("content-type")).toContain("text/html");
     const homeHtml = await homeRes.text();
     expect(homeHtml).toContain("Trường Cao đẳng Công nghệ Hà Tĩnh");
+    expect(homeHtml).toContain("Thư viện Giáo trình &amp; Học liệu Điện tử");
     expect(homeHtml).toContain("/logo-htvtc.png");
+    expect(homeHtml).not.toContain("Mẫu kiểm thử");
+    expect(homeHtml).not.toContain("kiểm định chất lượng GDNN");
     expect(homeHtml).not.toContain(secretDriveId);
 
     const docRes = await app.request("/doc/tai-lieu-ssr-check", {}, env);
     expect(docRes.status).toBe(200);
     const docHtml = await docRes.text();
     expect(docHtml).toContain("Giáo trình Kiểm thử SSR");
+    expect(docHtml).toContain("Đăng nhập để đọc toàn văn tài liệu");
+    expect(docHtml).toContain("Để xem nội dung, vui lòng đăng nhập bằng Mã sinh viên và mã PIN đã được cấp.");
+    expect(docHtml).not.toContain("Tài liệu mẫu kiểm thử");
+    expect(docHtml).not.toContain("Tài khoản kiểm định");
+    expect(docHtml).not.toContain("PIN kiểm định");
     expect(docHtml).not.toContain("drive_file_id");
     expect(docHtml).not.toContain(secretDriveId);
   });
