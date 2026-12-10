@@ -24,6 +24,7 @@ interface RawPublicDocRow {
   program_slug: string;
   program_color: string;
   program_icon: IconKey;
+  program_faculty?: string | null;
   subject_name: string | null;
   level: LevelCode;
   doc_type: DocTypeCode;
@@ -48,6 +49,7 @@ export function mapPublicDoc(row: RawPublicDocRow): DocumentPublic {
     program_slug: row.program_slug,
     program_color: row.program_color,
     program_icon: row.program_icon,
+    program_faculty: row.program_faculty ?? null,
     subject_name: row.subject_name,
     level: row.level,
     doc_type: row.doc_type,
@@ -78,9 +80,10 @@ export const publicRoutes = new Hono<AppContextEnv>();
 publicRoutes.get("/api/programs", async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT p.id, p.code, p.slug, p.name, p.faculty, p.color_hex, p.icon_key, p.sort_order, p.is_active,
-            COUNT(d.id) AS document_count
+            COUNT(DISTINCT d.id) AS document_count
      FROM programs p
-     LEFT JOIN documents d ON d.program_id = p.id AND d.is_published = 1
+     LEFT JOIN document_programs dp ON dp.program_id = p.id
+     LEFT JOIN documents d ON d.id = dp.document_id AND d.is_published = 1
      WHERE p.is_active = 1
      GROUP BY p.id
      ORDER BY p.sort_order ASC, p.name ASC`
@@ -111,6 +114,7 @@ publicRoutes.get("/api/stats", async (c) => {
 // GET /api/documents
 publicRoutes.get("/api/documents", async (c) => {
   const q = c.req.query("q")?.trim() ?? "";
+  const faculty = c.req.query("faculty")?.trim() ?? "";
   const program = c.req.query("program")?.trim() ?? "";
   const level = c.req.query("level")?.trim() ?? "";
   const docType = c.req.query("doc_type")?.trim() ?? "";
@@ -125,12 +129,35 @@ publicRoutes.get("/api/documents", async (c) => {
   const where: string[] = ["d.is_published = 1", "p.is_active = 1"];
   const params: Array<string | number> = [];
 
+  if (faculty) {
+    where.push(
+      `EXISTS (
+        SELECT 1 FROM document_programs dp
+        JOIN programs pp ON pp.id = dp.program_id
+        WHERE dp.document_id = d.id AND pp.faculty = ? AND pp.is_active = 1
+      )`
+    );
+    params.push(faculty);
+  }
+
   if (program) {
     if (/^\d+$/.test(program)) {
-      where.push("d.program_id = ?");
+      where.push(
+        `EXISTS (
+          SELECT 1 FROM document_programs dp
+          JOIN programs pp ON pp.id = dp.program_id
+          WHERE dp.document_id = d.id AND pp.id = ? AND pp.is_active = 1
+        )`
+      );
       params.push(Number(program));
     } else {
-      where.push("p.slug = ?");
+      where.push(
+        `EXISTS (
+          SELECT 1 FROM document_programs dp
+          JOIN programs pp ON pp.id = dp.program_id
+          WHERE dp.document_id = d.id AND pp.slug = ? AND pp.is_active = 1
+        )`
+      );
       params.push(program);
     }
   }
@@ -162,7 +189,9 @@ publicRoutes.get("/api/documents", async (c) => {
       ? "d.view_count DESC, d.updated_at DESC"
       : sort === "title"
         ? "d.title ASC"
-        : "d.updated_at DESC, d.id DESC";
+        : sort === "code"
+          ? "COALESCE(d.code, '') ASC, d.title ASC"
+          : "d.updated_at DESC, d.id DESC";
 
   const countRow = await c.env.DB.prepare(
     `SELECT COUNT(*) AS total
@@ -178,6 +207,7 @@ publicRoutes.get("/api/documents", async (c) => {
     `SELECT d.id, d.slug, d.code, d.title, d.program_id,
             p.name AS program_name, p.slug AS program_slug,
             p.color_hex AS program_color, p.icon_key AS program_icon,
+            p.faculty AS program_faculty,
             d.subject_name, d.level, d.doc_type, d.authors,
             d.publish_year, d.pages, d.description, d.is_demo,
             d.cover_version, d.view_count, d.updated_at
@@ -208,6 +238,7 @@ publicRoutes.get("/api/documents/:slug", async (c) => {
     `SELECT d.id, d.slug, d.code, d.title, d.program_id,
             p.name AS program_name, p.slug AS program_slug,
             p.color_hex AS program_color, p.icon_key AS program_icon,
+            p.faculty AS program_faculty,
             d.subject_name, d.level, d.doc_type, d.authors,
             d.publish_year, d.pages, d.description, d.is_demo,
             d.cover_version, d.view_count, d.updated_at
@@ -222,24 +253,49 @@ publicRoutes.get("/api/documents/:slug", async (c) => {
     return c.json({ error: "Không tìm thấy tài liệu." }, 404);
   }
 
-  const { results: related } = await c.env.DB.prepare(
-    `SELECT d.id, d.slug, d.code, d.title, d.program_id,
-            p.name AS program_name, p.slug AS program_slug,
-            p.color_hex AS program_color, p.icon_key AS program_icon,
-            d.subject_name, d.level, d.doc_type, d.authors,
-            d.publish_year, d.pages, d.description, d.is_demo,
-            d.cover_version, d.view_count, d.updated_at
-     FROM documents d
-     JOIN programs p ON p.id = d.program_id
-     WHERE d.program_id = ? AND d.id != ? AND d.is_published = 1
-     ORDER BY d.view_count DESC, d.updated_at DESC
-     LIMIT 4`
-  )
-    .bind(row.program_id, row.id)
-    .all<RawPublicDocRow>();
+  const [{ results: linkedPrograms }, { results: related }] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT p.id, p.slug, p.name, p.faculty, p.color_hex
+       FROM document_programs dp
+       JOIN programs p ON p.id = dp.program_id
+       WHERE dp.document_id = ? AND p.is_active = 1
+       ORDER BY p.sort_order ASC, p.name ASC`
+    )
+      .bind(row.id)
+      .all<{
+        id: number;
+        slug: string;
+        name: string;
+        faculty: string | null;
+        color_hex: string;
+      }>(),
+    c.env.DB.prepare(
+      `SELECT d.id, d.slug, d.code, d.title, d.program_id,
+              p.name AS program_name, p.slug AS program_slug,
+              p.color_hex AS program_color, p.icon_key AS program_icon,
+              p.faculty AS program_faculty,
+              d.subject_name, d.level, d.doc_type, d.authors,
+              d.publish_year, d.pages, d.description, d.is_demo,
+              d.cover_version, d.view_count, d.updated_at
+       FROM documents d
+       JOIN programs p ON p.id = d.program_id
+       WHERE d.id != ? AND d.is_published = 1
+         AND EXISTS (
+           SELECT 1 FROM document_programs dp
+           WHERE dp.document_id = d.id AND dp.program_id = ?
+         )
+       ORDER BY d.view_count DESC, d.updated_at DESC
+       LIMIT 4`
+    )
+      .bind(row.id, row.program_id)
+      .all<RawPublicDocRow>(),
+  ]);
+
+  const doc = mapPublicDoc(row);
+  doc.programs = linkedPrograms;
 
   return c.json({
-    document: mapPublicDoc(row),
+    document: doc,
     related: related.map(mapPublicDoc),
   });
 });

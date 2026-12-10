@@ -55,9 +55,9 @@ adminRoutes.use("/api/admin/*", requireAdmin);
 
 adminRoutes.get("/api/admin/programs", async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT p.*, COUNT(d.id) AS document_count
+    `SELECT p.*, COUNT(DISTINCT dp.document_id) AS document_count
      FROM programs p
-     LEFT JOIN documents d ON d.program_id = p.id
+     LEFT JOIN document_programs dp ON dp.program_id = p.id
      GROUP BY p.id
      ORDER BY p.sort_order ASC, p.name ASC`
   ).all();
@@ -178,21 +178,34 @@ adminRoutes.get("/api/admin/documents", async (c) => {
     `SELECT d.id, d.slug, d.code, d.title, d.program_id,
             p.name AS program_name, p.slug AS program_slug,
             p.color_hex AS program_color, p.icon_key AS program_icon,
+            p.faculty AS program_faculty,
             d.subject_name, d.level, d.doc_type, d.authors,
             d.publish_year, d.pages, d.description, d.drive_file_id,
             d.is_demo, d.cover_version, d.view_count, d.is_published,
             (d.cover_data IS NOT NULL) AS has_custom_cover,
+            GROUP_CONCAT(dp.program_id) AS linked_program_ids,
             d.created_at, d.updated_at
      FROM documents d
      JOIN programs p ON p.id = d.program_id
+     LEFT JOIN document_programs dp ON dp.document_id = d.id
+     GROUP BY d.id
      ORDER BY d.id ASC`
   ).all<Record<string, unknown>>();
 
-  const items = results.map((r) => ({
-    ...r,
-    has_custom_cover: Boolean(r.has_custom_cover),
-    cover_url: `/covers/${encodeURIComponent(String(r.slug))}?v=${r.cover_version}`,
-  }));
+  const items = results.map((r) => {
+    const rawIds = String(r.linked_program_ids ?? "")
+      .split(",")
+      .map((s) => Number(s))
+      .filter((n) => Number.isInteger(n) && n > 0);
+    const programIds = Array.from(new Set([Number(r.program_id), ...rawIds]));
+    const { linked_program_ids: _ignored, ...rest } = r;
+    return {
+      ...rest,
+      program_ids: programIds,
+      has_custom_cover: Boolean(r.has_custom_cover),
+      cover_url: `/covers/${encodeURIComponent(String(r.slug))}?v=${r.cover_version}`,
+    };
+  });
 
   return c.json({ items });
 });
@@ -203,6 +216,7 @@ adminRoutes.post("/api/admin/documents", async (c) => {
     code?: string | null;
     title?: string;
     program_id?: number;
+    program_ids?: number[];
     subject_name?: string | null;
     level?: LevelCode;
     doc_type?: DocTypeCode;
@@ -217,8 +231,8 @@ adminRoutes.post("/api/admin/documents", async (c) => {
 
   const title = String(body.title ?? "").trim();
   const programId = Number(body.program_id);
-  const level = (body.level ?? "cao_dang") as LevelCode;
-  const docType = (body.doc_type ?? "giao_trinh") as DocTypeCode;
+  const level = (body.level ?? "dung_chung") as LevelCode;
+  const docType = (body.doc_type ?? "tai_lieu_dao_tao") as DocTypeCode;
   const isDemo = body.is_demo === 1 ? 1 : 0;
   const isPublished = body.is_published === 0 ? 0 : 1;
   const driveFileId = body.drive_file_id?.trim() || null;
@@ -236,10 +250,24 @@ adminRoutes.post("/api/admin/documents", async (c) => {
     );
   }
 
-  const prog = await c.env.DB.prepare("SELECT name FROM programs WHERE id = ?")
-    .bind(programId)
-    .first<{ name: string }>();
-  if (!prog) {
+  const requestedProgramIds = Array.from(
+    new Set([
+      programId,
+      ...(Array.isArray(body.program_ids)
+        ? body.program_ids.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0)
+        : []),
+    ])
+  );
+
+  const placeholders = requestedProgramIds.map(() => "?").join(", ");
+  const { results: linkedProgs } = await c.env.DB.prepare(
+    `SELECT id, name, faculty FROM programs WHERE id IN (${placeholders})`
+  )
+    .bind(...requestedProgramIds)
+    .all<{ id: number; name: string; faculty: string | null }>();
+
+  const primaryProg = linkedProgs.find((p) => p.id === programId);
+  if (!primaryProg) {
     return c.json({ error: "Không tìm thấy ngành/nghề tương ứng." }, 400);
   }
 
@@ -257,7 +285,8 @@ adminRoutes.post("/api/admin/documents", async (c) => {
     body.code,
     title,
     body.subject_name,
-    prog.name,
+    ...linkedProgs.map((p) => p.name),
+    ...linkedProgs.map((p) => p.faculty),
     body.authors,
   ]);
   const nowIso = new Date().toISOString();
@@ -290,16 +319,33 @@ adminRoutes.post("/api/admin/documents", async (c) => {
     )
     .run();
 
+  const docId = Number(res.meta.last_row_id);
+  const linkStmts = linkedProgs.map((p) =>
+    c.env.DB.prepare(
+      "INSERT OR IGNORE INTO document_programs (document_id, program_id) VALUES (?, ?)"
+    ).bind(docId, p.id)
+  );
+  if (linkStmts.length > 0) {
+    await c.env.DB.batch(linkStmts);
+  }
+
   const created = await c.env.DB.prepare(
     `SELECT d.id, d.slug, d.code, d.title, d.program_id, d.subject_name, d.level, d.doc_type,
             d.authors, d.publish_year, d.pages, d.description, d.drive_file_id, d.is_demo,
             d.cover_version, d.view_count, d.is_published, d.created_at, d.updated_at
      FROM documents d WHERE d.id = ?`
   )
-    .bind(res.meta.last_row_id)
-    .first();
+    .bind(docId)
+    .first<Record<string, unknown>>();
 
-  return c.json({ document: created }, 201);
+  return c.json(
+    {
+      document: created
+        ? { ...created, program_ids: linkedProgs.map((p) => p.id) }
+        : null,
+    },
+    201
+  );
 });
 
 adminRoutes.put("/api/admin/documents/:id", async (c) => {
@@ -371,10 +417,34 @@ adminRoutes.put("/api/admin/documents/:id", async (c) => {
     );
   }
 
-  const prog = await c.env.DB.prepare("SELECT name FROM programs WHERE id = ?")
-    .bind(programId)
-    .first<{ name: string }>();
-  if (!prog) {
+  let requestedProgramIds: number[];
+  if (Array.isArray(body.program_ids)) {
+    requestedProgramIds = Array.from(
+      new Set([
+        programId,
+        ...body.program_ids.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0),
+      ])
+    );
+  } else {
+    const { results: currentLinks } = await c.env.DB.prepare(
+      "SELECT program_id FROM document_programs WHERE document_id = ?"
+    )
+      .bind(id)
+      .all<{ program_id: number }>();
+    requestedProgramIds = Array.from(
+      new Set([programId, ...currentLinks.map((r) => Number(r.program_id))])
+    );
+  }
+
+  const placeholders = requestedProgramIds.map(() => "?").join(", ");
+  const { results: linkedProgs } = await c.env.DB.prepare(
+    `SELECT id, name, faculty FROM programs WHERE id IN (${placeholders})`
+  )
+    .bind(...requestedProgramIds)
+    .all<{ id: number; name: string; faculty: string | null }>();
+
+  const primaryProg = linkedProgs.find((p) => p.id === programId);
+  if (!primaryProg) {
     return c.json({ error: "Không tìm thấy ngành/nghề." }, 400);
   }
 
@@ -382,7 +452,8 @@ adminRoutes.put("/api/admin/documents/:id", async (c) => {
     code,
     title,
     subjectName,
-    prog.name,
+    ...linkedProgs.map((p) => p.name),
+    ...linkedProgs.map((p) => p.faculty),
     authors,
   ]);
   const nowIso = new Date().toISOString();
@@ -414,6 +485,20 @@ adminRoutes.put("/api/admin/documents/:id", async (c) => {
     )
     .run();
 
+  if (Array.isArray(body.program_ids)) {
+    await c.env.DB.prepare("DELETE FROM document_programs WHERE document_id = ?")
+      .bind(id)
+      .run();
+  }
+  const linkStmts = linkedProgs.map((p) =>
+    c.env.DB.prepare(
+      "INSERT OR IGNORE INTO document_programs (document_id, program_id) VALUES (?, ?)"
+    ).bind(id, p.id)
+  );
+  if (linkStmts.length > 0) {
+    await c.env.DB.batch(linkStmts);
+  }
+
   const updated = await c.env.DB.prepare(
     `SELECT id, slug, code, title, program_id, subject_name, level, doc_type,
             authors, publish_year, pages, description, drive_file_id, is_demo,
@@ -421,9 +506,13 @@ adminRoutes.put("/api/admin/documents/:id", async (c) => {
      FROM documents WHERE id = ?`
   )
     .bind(id)
-    .first();
+    .first<Record<string, unknown>>();
 
-  return c.json({ document: updated });
+  return c.json({
+    document: updated
+      ? { ...updated, program_ids: linkedProgs.map((p) => p.id) }
+      : null,
+  });
 });
 
 adminRoutes.delete("/api/admin/documents", async (c) => {

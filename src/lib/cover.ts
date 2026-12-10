@@ -107,6 +107,43 @@ function renderMotif(iconKey: IconKey): string {
           <circle cx="325" cy="440" r="24"/>
           <path d="M262 440 H388 M325 376 V504" stroke-dasharray="5 5"/>
         </g>`;
+    case "fashion":
+      return `
+        <g stroke="#F9A8D4" stroke-width="2.2" fill="none" opacity="0.44">
+          <circle cx="294" cy="468" r="14"/>
+          <circle cx="348" cy="468" r="14"/>
+          <path d="M304 456 L354 392 M338 456 L288 392" stroke-linecap="round"/>
+          <circle cx="321" cy="432" r="4" fill="#F5C400" stroke="none"/>
+          <path d="M44 470 Q135 450 235 470" stroke="#8CD7F9" stroke-dasharray="6 6"/>
+        </g>`;
+    case "beauty":
+      return `
+        <g stroke="#F9A8D4" stroke-width="2" fill="none" opacity="0.45">
+          <path d="M325 386 C344 410 344 442 325 466 C306 442 306 410 325 386 Z"/>
+          <path d="M325 466 C296 456 276 436 276 414 C300 416 318 434 325 466 Z"/>
+          <path d="M325 466 C354 456 374 436 374 414 C350 416 332 434 325 466 Z"/>
+          <path d="M276 476 Q325 492 374 476" stroke="#F5C400"/>
+          <circle cx="268" cy="396" r="3" fill="#F5C400" stroke="none"/>
+          <circle cx="378" cy="398" r="4" fill="#8CD7F9" stroke="none"/>
+        </g>`;
+    case "culinary":
+      return `
+        <g stroke="#FDE68A" stroke-width="2.2" fill="none" opacity="0.44">
+          <path d="M286 436 C272 436 266 418 278 408 C280 392 302 384 316 394 C326 380 350 386 356 402 C372 404 378 426 364 436 Z"/>
+          <rect x="288" y="436" width="74" height="32" rx="4"/>
+          <line x1="288" y1="452" x2="362" y2="452" stroke="#F5C400"/>
+          <path d="M44 468 H248" stroke="#8CD7F9" stroke-dasharray="8 6"/>
+        </g>`;
+    case "machinery":
+      return `
+        <g stroke="#FDE68A" stroke-width="2.2" fill="none" opacity="0.42">
+          <rect x="268" y="458" width="112" height="24" rx="12"/>
+          <circle cx="286" cy="470" r="6" fill="#F5C400" stroke="none"/>
+          <circle cx="324" cy="470" r="6" fill="#F5C400" stroke="none"/>
+          <circle cx="362" cy="470" r="6" fill="#F5C400" stroke="none"/>
+          <rect x="282" y="430" width="54" height="28" rx="4"/>
+          <path d="M336 440 L362 402 L386 422 L374 444" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>`;
     case "general":
     default:
       return `
@@ -120,8 +157,8 @@ function renderMotif(iconKey: IconKey): string {
 export function renderCoverSvg(input: CoverInput): string {
   const baseColor = sanitizeHexColor(input.colorHex);
   const deepColor = darkenHex(baseColor, 0.38);
-  const docTypeLabel = DOC_TYPE_LABELS[input.docType] ?? "Giáo trình";
-  const levelLabel = LEVEL_LABELS[input.level] ?? "Cao đẳng";
+  const docTypeLabel = DOC_TYPE_LABELS[input.docType] ?? "Tài liệu đào tạo";
+  const levelLabel = LEVEL_LABELS[input.level] ?? "Dùng chung";
   const badgeText = escapeXml(`${docTypeLabel.toUpperCase()} • ${levelLabel.toUpperCase()}`);
   const programText = escapeXml(
     input.programName.length > 36

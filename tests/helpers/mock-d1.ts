@@ -95,18 +95,32 @@ export class MockD1Database {
   }
 }
 
-export function createTestEnv(options?: { seed?: boolean }): {
+export function createTestEnv(options?: { seed?: boolean; catalog2024?: boolean }): {
   env: AppEnv;
   db: MockD1Database;
 } {
   const db = new MockD1Database();
   const root = resolve(process.cwd());
-  const migrationSql = readFileSync(resolve(root, "migrations/0001_init.sql"), "utf8");
-  db.sqlite.exec(migrationSql);
+  const migration1 = readFileSync(resolve(root, "migrations/0001_init.sql"), "utf8");
+  db.sqlite.exec(migration1);
 
   if (options?.seed !== false) {
     const seedSql = readFileSync(resolve(root, "seeds/0001_htvtc_demo.sql"), "utf8");
     db.sqlite.exec(seedSql);
+  }
+
+  const migration2 = readFileSync(
+    resolve(root, "migrations/0002_ctdt_2024_and_taxonomy.sql"),
+    "utf8"
+  );
+  db.sqlite.exec(migration2);
+
+  if (options?.catalog2024) {
+    const catalogSql = readFileSync(
+      resolve(root, "seeds/0002_ctdt_2024_catalog.sql"),
+      "utf8"
+    );
+    db.sqlite.exec(catalogSql);
   }
 
   const mockAssets = {
