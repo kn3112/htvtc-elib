@@ -2,6 +2,13 @@
 
 Mọi thay đổi đáng chú ý của dự án **HTVTC ELIB** đều được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
 
+## [1.1.6] - 2026-12-12
+
+### Changed
+- Cải tiến bảng màu bìa SVG (`src/lib/cover.ts`, `scripts/generate-cover.mjs`) và màu nhận diện ngành nghề trên Cloudflare D1 (`programs.color_hex`, `seeds/0002_ctdt_2024_catalog.sql`):
+  - Bỏ lớp pha xanh tím `#272996` cố định ở giữa nền để mỗi nghề thể hiện rõ bản sắc riêng theo **bảng màu học thuật trầm dịu** (11 nghề 11 sắc thái hài hòa, độ tương phản chữ trắng > 5.5:1).
+  - Tự động tách màu riêng cho **Môn học chung** (`MC-*`, `TC-*` — xanh đá trầm `#3B4D6B`) và **Môn học / Mô-đun cơ sở** (`CS-*`, `*-S*` — xanh ngọc bích trầm `#2F6668`), đồng thời tăng `cover_version` toàn hệ thống để làm mới bìa ngay lập tức.
+
 ## [1.1.5] - 2026-12-10
 
 ### Changed
