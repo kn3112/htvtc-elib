@@ -101,8 +101,38 @@ function renderMotif(iconKey) {
 }
 
 export function buildCoverSvg(doc) {
-  const baseColor = sanitizeHex(doc.program_color);
-  const deepColor = darkenHex(baseColor);
+  const upperCode = String(doc.code || "").trim().toUpperCase();
+  const group = /^(MC|TC)-/.test(upperCode)
+    ? "general"
+    : /^CS-/.test(upperCode) || /^[A-Z]{2,3}-S\d/.test(upperCode)
+      ? "foundational"
+      : "trade";
+  const baseColor =
+    group === "general"
+      ? "#3B4D6B"
+      : group === "foundational"
+        ? "#2F6668"
+        : sanitizeHex(doc.program_color);
+  const lightenHex = (hex, amt = 0.09) => {
+    const s = sanitizeHex(hex).slice(1);
+    const ch = (i) =>
+      Math.min(255, Math.round(parseInt(s.slice(i, i + 2), 16) + (255 - parseInt(s.slice(i, i + 2), 16)) * amt))
+        .toString(16)
+        .padStart(2, "0");
+    return `#${ch(0)}${ch(2)}${ch(4)}`;
+  };
+  const lightColor = lightenHex(baseColor, 0.09);
+  const deepColor = darkenHex(baseColor, 0.36);
+  const headerBg = darkenHex(baseColor, 0.44);
+  const footerBg = darkenHex(baseColor, 0.5);
+  const accentBar =
+    group === "general" ? "#93C5FD" : group === "foundational" ? "#5EEAD4" : "#F5C400";
+  const footerLabel =
+    group === "general"
+      ? "NHÓM MÔN HỌC CHUNG"
+      : group === "foundational"
+        ? "MÔN HỌC / MÔ-ĐUN CƠ SỞ"
+        : "NGÀNH / NGHỀ ĐÀO TẠO";
   const badge = escapeXml(
     `${(DOC_TYPE_LABELS[doc.doc_type] || "Tài liệu đào tạo").toUpperCase()} • ${(LEVEL_LABELS[doc.level] || "Dùng chung").toUpperCase()}`
   );
@@ -124,43 +154,43 @@ export function buildCoverSvg(doc) {
 
   const codePill = codeText
     ? `<rect x="44" y="380" width="${Math.max(72, codeText.length * 11 + 28)}" height="30" rx="6" fill="#F5C400"/>
-  <text x="58" y="400" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="800" fill="#1B1D6E">${codeText}</text>`
+  <text x="58" y="400" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="800" fill="#1E293B">${codeText}</text>`
     : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 600" width="420" height="600" role="img" aria-label="${escapeXml(doc.title)}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${baseColor}"/>
-      <stop offset="60%" stop-color="#272996"/>
+      <stop offset="0%" stop-color="${lightColor}"/>
+      <stop offset="55%" stop-color="${baseColor}"/>
       <stop offset="100%" stop-color="${deepColor}"/>
     </linearGradient>
     <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.45"/>
+      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.42"/>
       <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
     </linearGradient>
     <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#8CD7F9" stroke-opacity="0.09" stroke-width="1"/>
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#FFFFFF" stroke-opacity="0.065" stroke-width="1"/>
     </pattern>
   </defs>
   <rect width="420" height="600" rx="14" fill="url(#bg)"/>
   <rect width="420" height="600" rx="14" fill="url(#grid)"/>
   <rect x="0" y="0" width="22" height="600" fill="url(#spine)"/>
-  <rect x="22" y="0" width="2" height="600" fill="#FFFFFF" fill-opacity="0.12"/>
-  <rect x="24" y="0" width="396" height="86" fill="#1B1D6E" fill-opacity="0.72"/>
-  <rect x="24" y="84" width="396" height="3" fill="#F5C400"/>
-  <circle cx="54" cy="43" r="14" fill="#8CD7F9" fill-opacity="0.22" stroke="#8CD7F9" stroke-width="1.5"/>
+  <rect x="22" y="0" width="2" height="600" fill="#FFFFFF" fill-opacity="0.14"/>
+  <rect x="24" y="0" width="396" height="86" fill="${headerBg}" fill-opacity="0.62"/>
+  <rect x="24" y="84" width="396" height="3" fill="#F5C400" fill-opacity="0.9"/>
+  <circle cx="54" cy="43" r="14" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5"/>
   <text x="54" y="47" text-anchor="middle" font-family="'Be Vietnam Pro', 'Segoe UI', sans-serif" font-size="10" font-weight="800" fill="#FFFFFF">HT</text>
   <text x="78" y="38" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="800" fill="#FFFFFF" letter-spacing="0.5">TRƯỜNG CAO ĐẲNG CÔNG NGHỆ HÀ TĨNH</text>
-  <text x="78" y="56" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="600" fill="#8CD7F9" letter-spacing="0.8">THƯ VIỆN ĐIỆN TỬ • ELIB.HTVTC.EDU.VN</text>
-  <rect x="44" y="114" width="332" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.14" stroke="#8CD7F9" stroke-opacity="0.4"/>
-  <text x="58" y="132" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="700" fill="#EEF8FE" letter-spacing="0.7">${badge}</text>
-  <rect x="44" y="160" width="52" height="4" rx="2" fill="#D91E2A"/>
+  <text x="78" y="56" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="600" fill="#FFFFFF" fill-opacity="0.78" letter-spacing="0.8">THƯ VIỆN ĐIỆN TỬ • ELIB.HTVTC.EDU.VN</text>
+  <rect x="44" y="114" width="332" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.13" stroke="#FFFFFF" stroke-opacity="0.28"/>
+  <text x="58" y="132" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" fill-opacity="0.94" letter-spacing="0.7">${badge}</text>
+  <rect x="44" y="160" width="52" height="4" rx="2" fill="${accentBar}"/>
   ${titleSvg}
   ${codePill}
-  ${renderMotif(doc.program_icon)}
-  <rect x="24" y="514" width="396" height="86" fill="#0F172A" fill-opacity="0.45"/>
-  <line x1="44" y1="514" x2="396" y2="514" stroke="#8CD7F9" stroke-opacity="0.35"/>
-  <text x="44" y="544" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="700" fill="#8CD7F9" letter-spacing="0.8">NGÀNH / NGHỀ ĐÀO TẠO</text>
+  ${renderMotif(group === "general" ? "general" : doc.program_icon)}
+  <rect x="24" y="514" width="396" height="86" fill="${footerBg}" fill-opacity="0.58"/>
+  <line x1="44" y1="514" x2="396" y2="514" stroke="#FFFFFF" stroke-opacity="0.24"/>
+  <text x="44" y="544" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" fill-opacity="0.76" letter-spacing="0.8">${footerLabel}</text>
   <text x="44" y="568" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">${programText}</text>
   <rect x="336" y="538" width="56" height="30" rx="6" fill="#FFFFFF" fill-opacity="0.14"/>
   <text x="364" y="558" text-anchor="middle" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="800" fill="#F5C400">${yearText}</text>

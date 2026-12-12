@@ -120,5 +120,46 @@ describe("cover SVG generator", () => {
     expect(svg).toContain("&lt;2026&gt;");
     expect(svg).not.toContain("<2026>");
     expect(svg).toContain("MĐ15");
+    expect(svg).not.toContain('stop-color="#272996"');
+  });
+
+  it("assigns distinct muted tones for general, foundational, and trade subjects", () => {
+    const generalSvg = renderCoverSvg({
+      title: "Tài liệu đào tạo Tiếng Anh",
+      code: "MC-101",
+      programName: "Môn học chung & Cơ sở",
+      level: "dung_chung",
+      docType: "tai_lieu_dao_tao",
+      publishYear: 2024,
+      colorHex: "#3B4D6B",
+      iconKey: "general",
+    });
+    const foundationalSvg = renderCoverSvg({
+      title: "Tài liệu đào tạo Mạch điện",
+      code: "DN-S01",
+      programName: "Điện công nghiệp",
+      level: "dung_chung",
+      docType: "tai_lieu_dao_tao",
+      publishYear: 2024,
+      colorHex: "#2D3A8C",
+      iconKey: "electrical",
+    });
+    const tradeSvg = renderCoverSvg({
+      title: "Tài liệu đào tạo Lý thuyết hàn",
+      code: "HA-M01",
+      programName: "Hàn",
+      level: "cao_dang",
+      docType: "tai_lieu_dao_tao",
+      publishYear: 2024,
+      colorHex: "#8F5A34",
+      iconKey: "welding",
+    });
+
+    expect(generalSvg).toContain("#3B4D6B");
+    expect(generalSvg).toContain("NHÓM MÔN HỌC CHUNG");
+    expect(foundationalSvg).toContain("#2F6668");
+    expect(foundationalSvg).toContain("MÔN HỌC / MÔ-ĐUN CƠ SỞ");
+    expect(tradeSvg).toContain("#8F5A34");
+    expect(tradeSvg).toContain("NGÀNH / NGHỀ ĐÀO TẠO");
   });
 });
